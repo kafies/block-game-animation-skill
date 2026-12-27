@@ -1,0 +1,65 @@
+# Craft notes
+
+What makes these films work, and the mistakes that cost the most time. Read it before writing a story and again before showing a storyboard.
+
+## Story
+- One bond, shown by a small act that repeats. Then the act happens with nobody there. Then somebody gives it back.
+- Hook in the first 1.5 seconds: something wrong that is understood at once.
+- Teach the viewer a rule, then break it. Every joke in the first act should mean something else later.
+- If a picture does not say it alone, change the picture, not the text.
+- Follow every big moment with a face, and let the face change during the shot.
+- End on a warm answer, then perhaps one last sting.
+
+## Pace and camera
+- 3 to 7 seconds a shot, one slow camera move each. Cut faster only for comedy and fights.
+- Return to the same framing while the people in it change. The viewer notices what is missing.
+- Near, subject, far: put something in all three. `ap` .005 is a wide view, .012 to .02 a close-up.
+- The screen is upright. Show two people in depth (over a shoulder), not side by side.
+- Looking along +z, **-x is on the right of the screen**.
+- Stay on one side of the fighters across a cut.
+
+## Continuity: compare the last frame of a shot with the first of the next
+- Swords, armour and clothes never appear or vanish. A thing that falls stays where it fell.
+- People stand where the last shot left them.
+- Light changes slowly over several shots, never at one cut.
+- `still <name> t1 t2` with the two moments around a cut shows it at once.
+
+## Characters
+- No necks: the head sits on the collar (`neat: 1`). Men and boys use `male: 1`.
+- Feet touch the ground, shadows touch the feet. `feet` and `floats` find what the eye misses.
+- Children: `kid`, a smaller scale, a bigger head, and childlike action.
+- Held things are gripped: the handle runs through the fist, the blade crosses the forearm. Zoom into every hand.
+- Whoever stands still only breathes. Trembling is a fault; check with `shakes`.
+- A mouth in pain has its corners down. Teeth on a rising line read as a smile.
+
+## Fights
+- Real speed. A swing takes .15 to .3 s, a wind-up .25 to .5 s. Add time only where the bodies are nearly still (`tempo`), never by slowing a blow.
+- The end of each move starts the next. Set `smooth: 1` so a passing pose is passed and not stopped at.
+- Fighters stand 1.7 to 2.3 blocks apart with the blades between the faces. A head is a quarter to a third of the picture height.
+- `clips` prints MISS when blades do not touch. Move the keys closer until it is quiet.
+- One idea per shot. If the viewer cannot follow who does what, there are too many cuts.
+- No move without a reason, no staring at a fallen enemy, no long stalemates.
+- A thrown body flies straight, in the direction of the blow, on one path (`flight`), and lands with weight.
+- After a big hit show the reaction.
+
+## Light
+- Two colours: warm on the faces, cold behind and in the shadows.
+- Faces need their own small warm light at night. Light them from the camera's side.
+- Glowing eyes and lamps wash out faces above strength 2. Pale lamps keep clothes their colour; orange lamps do not.
+- Rain is a mood, not a curtain: `rain` .45, `wet` .1, rain sound .17 to .19.
+
+## World
+- Never show an edge. Use `Land` and a fog between .0019 and .004 outdoors; mountains 250 to 620 blocks away.
+- Look under buildings and bridges in every wide shot. Piers must reach the ground.
+- Keep plants out of the way of cameras and feet with the rule given to `meadow`.
+- A key object must not stand among copies of itself.
+
+## Sound
+- Music carries a wordless film. End on the song's own ending or fade over 2 to 3 seconds; never cut inside a phrase.
+- Rain and wind stay under everything. Every blow, step and door has its sound.
+- For fights put hits on loud notes: `node audio/beat.mjs <song> <from> <seconds>` lists them (Minecraft songs only).
+
+## Technique
+- Every frame depends only on its time, or parallel rendering shows jumps.
+- Clamp the base of every `pow()` in a shader; one NaN pixel turns a frame black.
+- Judge motion by a clip or a sheet with `--per 6`, never by one still.

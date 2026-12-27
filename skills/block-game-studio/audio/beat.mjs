@@ -1,0 +1,9 @@
+// Beats and loud hits of a Minecraft song, so choreography can land on them: node audio/beat.mjs records/pigstep [from] [seconds]
+import { songFile, decodeRaw } from './mix.mjs';
+const [name, from = 0, len = 40] = process.argv.slice(2), R = 11025, H = 55, x = await decodeRaw(songFile(name), R, 1), n = x.length / H | 0, f = new Float32Array(n); let y = 0, pe = 0, pl = 0;
+for (let i = 0; i < n; i++) { let a = 0, c = 0; for (let j = 0; j < H; j++) { const v = x[i * H + j]; y += .06 * (v - y); a += (v - y) ** 2; c += y * y; } const e = Math.sqrt(a / H), l = Math.sqrt(c / H); f[i] = Math.max(0, e - pe) + 1.6 * Math.max(0, l - pl); pe = pe * .6 + e * .4; pl = pl * .6 + l * .4; }
+const m = f.reduce((a, b) => a + b) / n, g = f.map(v => v - m), dt = H / R, A = +from / dt | 0, Z = Math.min(n, A + (+len / dt | 0)); let best = [];
+for (let b = 75; b < 150; b += .1) { const p = 60 / b / dt; let s = 0; for (let k = 1; k <= 8; k++) for (let i = A; i + k * p < Z; i++) s += g[i] * g[Math.round(i + k * p)] / k; best.push([s, b]); } best.sort((a, b) => b[0] - a[0]);
+const bpm = best[0][1], P = 60 / bpm; let ph = 0, pm = -1; for (let q = 0; q < P; q += .005) { let s = 0; for (let t = +from + q; t < Z * dt; t += P) s += (f[Math.round(t / dt)] || 0); if (s > pm) { pm = s; ph = q; } }
+const hits = []; for (let i = A + 20; i < Z - 20; i++) if (f[i] === Math.max(...f.slice(i - 20, i + 21)) && f[i] > m * 5) hits.push([(i * dt - from).toFixed(2), Math.round(f[i] / m)]);
+console.log(`${name}: ${(x.length / R).toFixed(1)}s, about ${bpm.toFixed(1)} bpm (beat ${P.toFixed(3)}s), others ${best.filter(b => Math.abs(b[1] - bpm) > 4).slice(0, 1).map(b => b[1].toFixed(1))}, first beat ${ph.toFixed(2)}s after ${from}`); console.log('hits (seconds after start, strength):', hits.map(h => h.join(':')).join(' '));

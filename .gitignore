@@ -1,0 +1,6 @@
+node_modules/
+out/
+skins/
+studio.json
+__pycache__/
+.DS_Store

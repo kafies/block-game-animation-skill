@@ -1,0 +1,95 @@
+---
+name: block-game-studio
+description: Makes cinematic vertical short films (MP4) in a Minecraft-like block world, entirely from code, with characters that act, sword fights, landscapes, sound and music. Works with the user's own Minecraft textures and skin, or with a generated set when they have neither. Use when somebody wants a Minecraft-style story, short, trailer, animation or fight scene, or wants to change one made here.
+---
+
+# Block game studio
+
+One story file in, one 1080x1920 60 fps MP4 out. three.js draws every frame in headless Chrome, the sound is mixed in Node, ffmpeg encodes. No AI video model and no game recording.
+
+## 1. Set up: ask two questions first
+
+Do this once per project, before talking about the story.
+
+**Make a working copy.** Skill folders are replaced by updates, so copy this folder (without `node_modules`, `out`) to `./block-game-studio` in the user's project and work there from now on. Then:
+
+```
+npm install
+node make.mjs doctor
+```
+
+`doctor` says whether Node, a browser and Minecraft are there. It changes nothing. It also counts skins in the Minecraft launcher; do not list or use them unless the user asks.
+
+**Then ask, in one message, and wait for the answers** (use the question tool if there is one):
+
+1. **Do you have Minecraft Java on this computer?**
+   - *Yes* → textures, sounds and songs are read live from their own game (Java 1.21.5 to 1.21.x). Nothing is copied into the project except their own skin.
+   - *No* → every texture, sound and song is generated. If `doctor` found no Minecraft but they say yes, ask where it is and set `MC_JAR` (client .jar) and `MC_ASSETS` (assets folder).
+2. **Who is the hero?**
+   - *My own skin* → ask for the PNG file (64x64 or 64x32), or the name it has in the Minecraft launcher. Also ask whether to draw the face as a boy or a girl.
+   - *Steve or Alex* → with Minecraft these are the real ones from their game; without it, our own default boy and girl, drawn by `textures/paint.mjs`.
+
+Save the answers, and never guess them:
+
+```
+node make.mjs setup --textures minecraft|generated --hero steve|alex
+node make.mjs setup --textures minecraft|generated --hero "C:/path/skin.png" --face boy|girl
+node make.mjs setup --textures minecraft|generated --hero "launcher:My skin" --face boy|girl
+```
+
+They are kept in `studio.json`. Run `setup` again to change them; every story follows. If a skin is refused, pass on the reason it prints.
+
+Offer the 23 second starter story as a first look: `node make.mjs clip first-light 1-8 --w 540 --h 960 --fps 30`.
+
+## 2. Make the film: two stops where the user decides
+
+1. **Titles. STOP.** Offer about four, each with a one-line hook. The user picks; you write the story.
+2. **Script.** One short sentence per shot. It is a planning note: films are wordless (`captions: false`), only the title card is written on screen. Read `docs/craft.md` before writing.
+3. **Story file.** Create `stories/<name>.js`. Copy the closest example:
+   - `first-light.js`: the shortest, with comments. Landscape, a walk, a small fight, a title.
+   - `a-poppy-every-spring.js`: slow and emotional, seasons, a whole life.
+   - `the-creeper-who-knocked.js`: quick and funny, a house, props, many short shots.
+   - `herobrine.js`: a long fight on a burning bridge in the rain.
+4. **Checks.** `node make.mjs clips <name>` finds bodies inside each other, cameras in walls, floating feet, detached heads and blows that miss. `HEAD sunk` up to about 3 px is normal. Then `audio <name>`, `shakes <name>`, and look closely with `sheet` and `still`.
+5. **Storyboard. STOP.** `node make.mjs board <name>` draws numbered pages. Look at every panel yourself and fix weak ones first. Show the pages and ask what to change.
+6. **Short clip of the hardest part.** `node make.mjs clip <name> 4-6` (shot numbers). Motion shows faults that stills hide.
+7. **Render only after the user says so:** `node make.mjs render <name> --approved`. Never pass `--approved` on your own judgement.
+8. Look at frames of the finished MP4. You cannot hear it: say so, and ask the user to listen once.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `doctor`, `setup` | what is installed; store the two answers |
+| `sheet <name> [shot ids] --per 3 --cols 6 --scale .4` | contact sheet |
+| `still <name> 12.5 14` | single moments in full size |
+| `board <name>` | storyboard pages |
+| `clip <name> 3-6 9` | those shots with sound |
+| `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet |
+| `audio <name>` | sound only |
+| `render <name> --approved` | the film |
+
+Options: `--w --h --fps --jobs`. Everything lands in `out/<name>/`. `CHROME_PATH` picks another browser. Fewer `--jobs` helps a small graphics card.
+
+## Story file
+
+`export default { title, shots, setup(S), music?, score?, textures?, captions: false }`
+
+- `setup(S)` builds the set and actors once; register everything with `S.add()` and give it a `.name`. All registered objects are hidden at the start of a frame, so each shot shows what it needs.
+- A shot is `{ id, d, say, amb, sfx, run(t, d, W, S), still? }`. `run` sets `S.e = env('dusk', 'night', .3)`, poses the cast and returns `{ p, l, fov, ap, f, roll }`: camera place, target, lens, aperture, focus.
+- **Everything is a pure function of `t`.** No `Math.random`, nothing carried over; use `rng(seed)`. Rendering runs in parallel and depends on it.
+- **Cast** (`stories/cast.js`): `CAST.hero` is whoever the user chose; `CAST.steve` and `CAST.alex` are always there. `fighter({ ...CAST.hero, weapon: 'iron_sword', cape: '#a5202a', trail: 0 })`. More types: `piglin`, `illager`, `skeleton`. Simple figures: `person({ skin: 'zuri' })` with steve alex ari efe kai makena noor sunny zuri, `golem()`, `creeper()`, `cat()`, `chicken()`.
+- **Poses** are in `MOVE` (`engine/fight.js`); see them all with `sheet fight-lab`. `f.play(q => ({ ...M('guard'), p: [x, z], ry, y }), t)`. Walk: `run(t0, t1, from, to, { human: 1 })`; sprint: `{ k: 1.1 }`.
+- **Faces**: `neutral smile smirk happy joy sad plead worry wary angry grit shout shock pain blink`; blend with `face: ['sad', 'smile', k]`. `f.look(point)` after `play`.
+- **Fights** are a `Bout`: keyed poses for each fighter, a list of hits, a `tempo`; `cuts()` takes shots out of it. See `first-light.js`.
+- **Land**: `new Land(S, { H, top })` from a height function, 2 km wide; `plant`, `meadow`, `poppies`, `show('winter')`.
+- **Weather and effects**: `engine/storm.js` rain, fire, lightning; `engine/spray.js` dust, embers, splashes; `engine/crumble.js` collapsing bridges.
+- **Sound**: `sfx: [[time, name, gain, pan, pitch]]`, short names in `audio/mix.mjs` or any Minecraft sound event name. `music` returns `[{ song, t, from, d, gain, in, out }]`. Both work with the generated set too: `audio/synth.mjs` plays something of the same kind.
+- **Textures**: name them like Minecraft (`block/oak_planks`). In generated mode `textures/paint.mjs` draws them; a name it does not know becomes noise in a colour of its own. Add a painter there if it matters.
+
+## Rules
+- Never copy Minecraft textures, sounds or songs into the project, a repository or a message. They are read from the user's own game.
+- Use only skins the user gave you. Not other players' skins.
+- When Minecraft songs are in the film, tell the user that platforms may claim or mute them. The generated music is free to use.
+- If the film uses Minecraft's look, suggest adding "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft." to its description.
+- Invent the plot and cast. Do not retell somebody else's story.

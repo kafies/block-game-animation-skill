@@ -1,0 +1,9 @@
+{
+  "name": "block-game-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wordless voxel story trailers rendered from code",
+  "scripts": { "sheet": "node make.mjs sheet", "render": "node make.mjs render" },
+  "dependencies": { "@ffmpeg-installer/ffmpeg": "^1.1.0", "puppeteer-core": "^24.0.0", "three": "^0.170.0" }
+}

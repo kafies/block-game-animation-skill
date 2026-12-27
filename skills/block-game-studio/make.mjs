@@ -1,0 +1,98 @@
+// node make.mjs doctor                                   what is installed: Node, browser, Minecraft
+// node make.mjs setup  --textures minecraft|generated --hero steve|alex|<skin.png>|launcher:<name> [--face boy|girl]   once, answers are kept in studio.json
+// node make.mjs sheet  <story> [shot ids...] [--per 3]   contact sheet  -> out/<story>/sheet.png
+// node make.mjs still  <story> <seconds>                 one full frame -> out/<story>/still.png
+// node make.mjs audio  <story>                           soundtrack     -> out/<story>/audio.wav
+// node make.mjs clips  <story> [shot ids...] [--per 4]    list overlapping parts, in pixels
+// node make.mjs shakes <story> [shot ids...]              list bodies, hands and cameras that tremble
+// node make.mjs board  <story>                           storyboard pages -> out/<story>/storyboard-N.jpg
+// node make.mjs clip   <story> 43-48 61                 a few shots with sound (numbers as on the storyboard) -> out/<story>/clip.mp4
+// everything is 60 frames a second; --fps 30 for a quick draft
+// node make.mjs jumps  <story> [shot ids...]              list what jumps at a cut or snaps inside a shot (shots in order)
+// node make.mjs dump   <story> <shot ids...>             shots as data for Blender -> out/<story>/cycles/<shot>/ (then blender/cycles.py)
+// node make.mjs render <story> --approved                finished film  -> out/<story>/<story>.mp4   (only after the user has seen the storyboard and said "render")
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core'; import ff from '@ffmpeg-installer/ffmpeg';
+import { openAssets, studio, addSkin, CONFIG } from './engine/assets.mjs'; import { findJar, launcherSkins } from './engine/minecraft.mjs';
+import { mixdown, hasSounds } from './audio/mix.mjs';
+const ROOT = path.dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv.splice(i, 2)[1]; };
+const per = +opt('per', 3), cols = +opt('cols', 9), jobsN = Math.max(1, +opt('jobs', 3)), W = +opt('w', 1080), H = +opt('h', 1920), FPS = +opt('fps', 60);
+const ap = argv.indexOf('--approved'), approved = ap >= 0 && argv.splice(ap, 1).length > 0;
+const scale = +opt('scale', .5);
+const TEXTURES = opt('textures'), HEROIC = opt('hero'), FACE = opt('face', 'boy');
+const [cmd, name, ...rest] = argv;
+const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', (process.env.LOCALAPPDATA || '') + '/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'].find(p => p && fs.existsSync(p));
+const mc = () => { try { return findJar(); } catch { return null; } };
+if (cmd === 'doctor') { const j = mc(), n = +process.versions.node.split('.')[0]; console.log([['Node 20 or newer', n >= 20, process.versions.node], ['Chrome or Edge', !!exe, exe || 'not found, set CHROME_PATH'], ['Minecraft textures', !!j, j ? path.basename(j) : 'not found: use --textures generated'], ['Minecraft sounds', hasSounds(), hasSounds() ? 'found' : 'not found: sounds are generated'], ['Skins in the launcher', true, launcherSkins().length], ['Set up', !!studio(), studio() ? JSON.stringify({ textures: studio().textures, hero: studio().hero }) : 'not yet: node make.mjs setup']].map(([a, ok, b]) => `${ok ? 'ok  ' : 'NO  '}${a.padEnd(24)}${b}`).join('\n')); process.exit(0); }
+if (cmd === 'setup') {
+  if (!['minecraft', 'generated'].includes(TEXTURES) || !HEROIC) { console.log('Ask the user two things, then run:\n  node make.mjs setup --textures minecraft|generated --hero steve|alex|<path to skin.png>|launcher:<name>\n1. Do you have Minecraft Java 1.21.5 or newer on this computer? (no: generated textures, sounds and music)\n2. Do you want your own skin in the film, or the default Steve or Alex?'); process.exit(2); }
+  if (TEXTURES === 'minecraft') { if (!mc()) { console.log('No Minecraft Java 1.21.5 to 1.21.x found here. Set MC_JAR to its client .jar, or use --textures generated.'); process.exit(1); } if (!hasSounds()) console.log('Minecraft sounds were not found, so the sounds are generated.'); }
+  const cfg = { textures: TEXTURES, sounds: TEXTURES === 'minecraft' && hasSounds() ? 'minecraft' : 'generated', hero: HEROIC }; if (!['steve', 'alex'].includes(HEROIC)) { try { cfg.skin = addSkin(HEROIC); } catch (e) { console.log('That skin did not work: ' + e.message); process.exit(1); } cfg.hero = 'custom'; if (FACE === 'girl') cfg.skin.girl = 1; }
+  fs.writeFileSync(CONFIG, JSON.stringify(cfg, null, 2)); console.log('Saved.', cfg.textures === 'minecraft' ? 'Textures and sounds are read from your own Minecraft.' : 'Everything is generated, no Minecraft needed.', 'Hero:', cfg.skin?.name || cfg.hero); process.exit(0);
+}
+/** Shot ids from the command line ("6,17" or "6 17"); all shots when none are given. */
+const pick = () => { const all = story.shots.map(s => String(s.id)), ids = rest.flatMap(x => x.split(',')).filter(Boolean), bad = ids.filter(x => !all.includes(x)); if (bad.length) throw new Error('unknown shot: ' + bad.join(', ')); return ids.length ? ids : all; };
+if (!['sheet', 'still', 'audio', 'render', 'board', 'clips', 'clip', 'dump', 'shakes', 'touch', 'jumps', 'flicks', 'floats', 'feet'].includes(cmd) || !/^[\w-]+$/.test(name || '')) { console.log('usage: node make.mjs doctor | setup | sheet|still|clips|touch|board|audio|clip|render <story>'); process.exit(1); }
+const CFG = globalThis.STUDIO = studio(); if (!CFG) { console.log('Not set up yet. Ask the user the two questions first: node make.mjs setup'); process.exit(2); }
+if (!fs.existsSync(path.join(ROOT, 'stories', name + '.js'))) { console.log('No such story: stories/' + name + '.js'); process.exit(1); }
+const OUT = path.join(ROOT, 'out', name); fs.mkdirSync(OUT, { recursive: true });
+const story = (await import(`./stories/${name}.js`)).default, total = story.shots.reduce((a, s) => a + s.d, 0);
+if (cmd === 'render' && !approved) { console.log('Stop: show the storyboard first (node make.mjs board ' + name + '). Render with --approved only after the user says "render".'); process.exit(2); }
+const wav = path.join(OUT, 'audio.wav'); const SHEET = (process.env.SHEET || 'sheet') + '.png'; // SHEET=name: several sheets side by side
+/** clip: stretches of whole shots as [first frame, end frame]. */
+const groups = cmd !== 'clip' ? [] : rest.map(r => { const [a, b = a] = r.split('-').map(Number), at = n => Math.round(story.shots.slice(0, n).reduce((q, s) => q + s.d, 0) * FPS); if (!(a >= 1 && b >= a && b <= story.shots.length)) throw new Error('bad shot range: ' + r); return [at(a - 1), at(b)]; });
+const segs = groups.flatMap(([a, b]) => { const n = Math.min(3, Math.ceil((b - a) / 700)); return Array.from({ length: n }, (_, i) => [Math.round(a + (b - a) * i / n), Math.round(a + (b - a) * (i + 1) / n)]); }); // long stretches are drawn by several browsers, the sound stays in one piece
+if (cmd === 'clip' && !segs.length) throw new Error('name the shots, for example: clip ' + name + ' 43-48 61');
+if (cmd === 'audio' || cmd === 'render' || cmd === 'clip') console.log('audio:', await mixdown(story, wav));
+if (cmd !== 'audio') {
+  const enc = []; let sent = 0; const jobs = cmd === 'clip' ? segs.length : cmd === 'render' || cmd === 'board' || cmd === 'clips' || cmd === 'shakes' || cmd === 'touch' ? jobsN : 1; const frames = cmd === 'clip' ? segs.reduce((q, [a, b]) => q + b - a, 0) : Math.round(total * FPS), mp4 = path.join(OUT, cmd === 'clip' ? 'clip.mp4' : `${name}.mp4`);
+  const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript' };
+  const assets = openAssets(CFG); console.log('textures:', assets.label);
+  const srv = http.createServer((q, r) => {
+    const u = new URL(q.url, 'http://x');
+    if (q.method === 'POST') { const b = []; q.on('data', d => b.push(d)); q.on('end', () => { const d = Buffer.concat(b);
+      if (u.pathname === '/save') { const to = path.basename(u.searchParams.get('name')); fs.writeFileSync(path.join(OUT, to === 'sheet.png' ? SHEET : to), d); return r.end(); }
+      if (u.pathname === '/dump') { const D = path.join(OUT, 'cycles', path.basename(u.searchParams.get('shot'))); fs.mkdirSync(D, { recursive: true }); fs.writeFileSync(path.join(D, path.basename(u.searchParams.get('name'))), d); return r.end(); }
+      if (++sent % 150 === 0) console.log(`frame ${sent}/${frames}`); const e = enc[+u.searchParams.get('k')].stdin; e.write(d) ? r.end() : e.once('drain', () => r.end()); }); return; }
+    if (u.pathname === '/studio.json') { r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify(CFG)); }
+    if (u.pathname.startsWith('/mc/')) { const d = assets.texture(decodeURIComponent(u.pathname.slice(4)).replace(/\.png$/, '')); if (!d) r.statusCode = 404; return r.end(d || ''); }
+    const f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.statusCode = 404; return r.end(); }
+    r.setHeader('content-type', TYPE[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(r);
+  }).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r));
+  if (!exe) throw Error('No Chrome or Edge found. Set CHROME_PATH.');
+  const open = () => puppeteer.launch({ executablePath: exe, headless: true, protocolTimeout: 36e5, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--force_high_performance_gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] });
+  const brs = await Promise.all(Array.from({ length: jobs }, open));
+  const page = async br => {
+    const pg = await br.newPage(); pg.on('console', m => ['error', 'warn'].includes(m.type()) && console.log('page:', m.text().slice(0, 600))); pg.on('pageerror', e => console.log('page error:', e.message));
+    const small = cmd === 'sheet' || cmd === 'board' ? scale : cmd === 'clips' || cmd === 'dump' || cmd === 'flicks' || cmd === 'floats' || cmd === 'feet' || cmd === 'jumps' || cmd === 'shakes' || cmd === 'touch' ? .1 : 1;
+    await pg.goto(`http://127.0.0.1:${srv.address().port}/engine/player.html?story=${name}&w=${W * small}&h=${H * small}&fps=${FPS}`);
+    await pg.waitForFunction('window.info', { timeout: 120000 }); const info = await pg.evaluate('window.info'); if (info.error) throw Error(info.error); console.log(info); return pg;
+  };
+  try {
+    const pgs = await Promise.all(brs.map(page)), pg = pgs[0];
+    if (cmd === 'sheet') { const ids = pick(); await pg.evaluate((o, p, c) => window.sheet(o, p, c), ids, per, cols); console.log(path.join(OUT, SHEET)); }
+    if (cmd === 'board') { const PP = 18, n = story.shots.length, pages = Math.ceil(n / PP); let next = 0; await Promise.all(pgs.map(async p => { while (next < pages) { const k = next++; await p.evaluate((a, b, f, t) => window.board(a, b, 6, f, t), k * PP, Math.min(n, (k + 1) * PP), `storyboard-${k + 1}.jpg`, `${story.title}  -  storyboard ${k + 1}/${pages}  -  ${n} shots, ${total.toFixed(0)} s${story.captions === false ? '  -  WORDLESS: notes are only for reading here, never on screen' : ''}`); } })); console.log(`${pages} pages in ${OUT}`); }
+    if (cmd === 'clips' && process.env.GAPS) console.log((await pg.evaluate('window.gaps()')).join('\n'));
+    if (cmd === 'clips') { const ids = pick(); const r = await Promise.all(pgs.map((p, k) => { const mine = ids.filter((_, i) => i % pgs.length === k); return mine.length ? p.evaluate((o, n) => window.clips(o, n), mine, per) : []; })); console.log(r.flat().sort().join('\n') || 'no clipping found'); }
+    if (cmd === 'touch') { const ids = pick(), r = await Promise.all(pgs.map((p, k) => { const mine = ids.filter((_, i) => i % pgs.length === k); return mine.length ? p.evaluate((o, y, l) => { window.touchLog = l; return window.touch(o, y); }, mine, process.env.FLOOR ? +process.env.FLOOR : undefined, !!process.env.LOG) : []; })); console.log(r.flat().join('\n') || 'no sword goes through anything'); }
+    if (cmd === 'shakes') { const ids = pick(), r = await Promise.all(pgs.map((p, k) => { const mine = ids.filter((_, i) => i % pgs.length === k); return mine.length ? p.evaluate((o, q) => { window.trace = q; return window.shakes(o); }, mine, process.env.TRACE || '') : []; })); console.log(r.flat().join('\n') || 'no shaking found'); }
+    if (cmd === 'feet') console.log((await pg.evaluate((o, w) => window.feet(o, w), pick(), process.env.WHO || '')).join('\n'));
+    if (cmd === 'floats') console.log((await pg.evaluate((o, w) => window.floats(o, w), pick(), process.env.WHO || '')).join('\n'));
+    if (cmd === 'flicks') console.log((await pg.evaluate((o, n) => { window.long = n; return window.flicks(o); }, pick(), +process.env.LONG || 0)).join('\n'));
+    if (cmd === 'jumps') console.log((await pg.evaluate(o => window.jumps(o), rest.filter(q => !q.startsWith('--')).flatMap(q => q.split(',')))).join('\n') || 'no jumps found');
+    if (cmd === 'dump') for (const s of pick()) console.log(s, await pg.evaluate((s, f) => window.dump(s, f), s, FPS));
+    if (cmd === 'still') { if (rest.filter(q => +q >= 0).length > 1) for (const q of rest.filter(q => +q >= 0)) await pg.evaluate((t, n) => window.still(t, n), +q, `still_${q}.png`); else await pg.evaluate((t) => window.still(t, 'still.png'), +rest[0]); console.log(path.join(OUT, 'still.png')); }
+    if (cmd === 'render' || cmd === 'clip') {
+      const V = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '21'], t0 = Date.now(), cut = k => Math.round(frames * k / jobs), part = k => path.join(OUT, `part${k}.mp4`), span = k => cmd === 'clip' ? segs[k] : [cut(k), cut(k + 1)];
+      const sound = cmd === 'clip' ? ['-filter_complex', groups.map(([a, b], k) => { const out = Math.min(k === groups.length - 1 ? 1.5 : .8, (b - a) / FPS / 3); return `[1:a]atrim=${a / FPS}:${b / FPS},asetpts=PTS-STARTPTS,afade=t=in:d=0.4,afade=t=out:st=${((b - a) / FPS - out).toFixed(3)}:d=${out.toFixed(3)}[a${k}]`; }).join(';') + ';' + groups.map((_, k) => `[a${k}]`).join('') + `concat=n=${groups.length}:v=0:a=1[a]`, '-map', '0:v', '-map', '[a]'] : ['-map', '0:v', '-map', '1:a'];
+      const exit = p => new Promise((ok, no) => p.on('close', c => c ? no(Error('ffmpeg exit ' + c)) : ok()));
+      await Promise.all(pgs.map(async (p, k) => { // each browser renders its own stretch of the film
+        enc[k] = spawn(ff.path, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', FPS, '-i', '-', ...V, part(k)], { stdio: ['pipe', 'inherit', 'inherit'] }); const done = exit(enc[k]);
+        await p.evaluate((a, b, f, k) => window.range(a, b, f, k), ...span(k), FPS, k); enc[k].stdin.end(); await done; }));
+      const list = path.join(OUT, 'parts.txt'); fs.writeFileSync(list, pgs.map((_, k) => `file 'part${k}.mp4'`).join('\n'));
+      await exit(spawn(ff.path, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list.replaceAll('\\', '/'), '-i', wav, ...sound, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '224k', '-shortest', '-movflags', '+faststart', mp4], { stdio: 'inherit' }));
+      pgs.forEach((_, k) => fs.rmSync(part(k))); fs.rmSync(list);
+      console.log(`${mp4}  ${(frames / FPS).toFixed(1)}s, ${frames} frames, rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+    }
+  } finally { await Promise.all(brs.map(b => b.close())); srv.close(); }
+}

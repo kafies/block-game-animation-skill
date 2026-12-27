@@ -1,0 +1,188 @@
+<div align="center">
+
+# Block Game Studio
+
+**Tell your coding agent a story. Get a cinematic block-world film.**
+
+<img src="docs/media/banner.gif" alt="Four films side by side: a duel at sunrise, a fight on a burning bridge, a golem waiting through the seasons, and a creeper at the door" width="816">
+
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-2ea44f)](LICENSE)
+![Agent skill](https://img.shields.io/badge/agent-skill-8a63d2)
+![Node 20+](https://img.shields.io/badge/node-20%2B-339933?logo=node.js&logoColor=white)
+![Minecraft optional](https://img.shields.io/badge/Minecraft-optional-e8a33d)
+
+[Install](#install) · [What you can make](#what-you-can-make) · [How it works](#how-it-works) · [Options](#two-questions-then-action) · [FAQ](#faq)
+
+</div>
+
+An agent skill that writes, storyboards, animates, scores and renders vertical short films. Every frame is drawn by code: no AI video model, no game recording, no editing program.
+
+**You don't need Minecraft.** Everything you see above was made with textures, characters and sounds that this repository generates itself. If you do own the game, the films can use your real textures, songs and skin instead.
+
+## Install
+
+In [Claude Code](https://code.claude.com):
+
+```
+/plugin marketplace add kafies/block-game-studio-skills
+/plugin install block-game-studio@block-game-studio-skills
+```
+
+Then ask for a film:
+
+```
+Make me a short film about a golem who guards an empty village.
+```
+
+<details>
+<summary><b>Other agents, or by hand</b></summary>
+
+With the [skills](https://github.com/vercel-labs/skills) command, for Cursor, Codex and others:
+
+```
+npx skills add kafies/block-game-studio-skills
+```
+
+Without an agent:
+
+```
+git clone https://github.com/kafies/block-game-studio-skills
+cd block-game-studio-skills/skills/block-game-studio
+npm install
+node make.mjs setup --textures generated --hero alex
+node make.mjs clip first-light 1-8
+```
+
+The last line makes the 23 second starter film in `out/first-light/clip.mp4`.
+
+</details>
+
+**Needs:** Node 20 or newer, Chrome or Edge, and a graphics card. Made and tested on Windows 11; macOS and Linux paths are included but untested.
+
+## What you can make
+
+Click a film to open its clip. The clips are silent; films you render have sound.
+
+| [First Light](skills/block-game-studio/stories/first-light.js) | [The Last Bridge](skills/block-game-studio/stories/herobrine.js) | [A Poppy Every Spring](skills/block-game-studio/stories/a-poppy-every-spring.js) | [The Creeper Who Knocked](skills/block-game-studio/stories/the-creeper-who-knocked.js) |
+|:---:|:---:|:---:|:---:|
+| <a href="docs/media/first-light.mp4"><img src="docs/media/first-light.gif" alt="A traveller duels a skeleton knight on a hill at sunrise" width="200"></a> | <a href="docs/media/last-bridge.mp4"><img src="docs/media/last-bridge.gif" alt="Two fighters trade blows on a burning bridge in the rain" width="200"></a> | <a href="docs/media/poppy.mp4"><img src="docs/media/poppy.gif" alt="An iron golem sits beside a grave while the seasons pass" width="200"></a> | <a href="docs/media/creeper.mp4"><img src="docs/media/creeper.gif" alt="A creeper brings a flower to a frightened girl's door" width="200"></a> |
+| The starter story, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a turn, 2:14 |
+| Copy this one first | Rain, fire, collapse | Seasons, wide valleys | House, props, quick cuts |
+
+All four are in this repository as plain story files, ready to change.
+
+## Two questions, then action
+
+The skill asks two things before it starts:
+
+### 1. Do you have Minecraft?
+
+<img src="docs/media/textures-compared.jpg" alt="The same two moments with generated textures on the left and Minecraft textures on the right" width="820">
+
+*The same shots. Left: generated. Right: read from an installed game.*
+
+| | Without Minecraft | With Minecraft Java 1.21.5 to 1.21.x |
+|---|---|---|
+| Textures | drawn by [`paint.mjs`](skills/block-game-studio/textures/paint.mjs) | your own game's |
+| Sounds and music | made by [`synth.mjs`](skills/block-game-studio/audio/synth.mjs) | your own game's |
+| Free to publish | yes, nothing in it belongs to anybody else | see [the FAQ](#can-i-publish-my-films) |
+
+<details>
+<summary>Some of the generated textures</summary>
+<br>
+<img src="docs/media/textures.png" alt="Thirty-two generated textures: blocks, flowers, swords and tools" width="820">
+</details>
+
+### 2. Who is the hero?
+
+<img src="docs/media/heroes.jpg" alt="Three heroes in the same shot: the default boy, the default girl and a custom skin" width="620">
+
+*The default boy, the default girl, and a skin loaded from a PNG.*
+
+Give it any 64x64 skin and the character gets living eyes, brows and a mouth in the skin's own colours. Or take the defaults: with Minecraft these are the real Steve and Alex from your game, without it a boy and a girl drawn for this project.
+
+## How it works
+
+You stay the director. The agent stops twice and waits for you.
+
+1. **Pick a title.** It offers a few, each with a hook.
+2. **Check the storyboard.** Numbered panels, one per shot. Say "panel 4 is too dark" or "she should look angry".
+3. **Say "render".** Only then is the film made: 1080x1920, 60 fps, with sound.
+
+<img src="docs/media/storyboard.jpg" alt="Storyboard page of First Light with eight numbered panels" width="820">
+
+Under the hood:
+
+```
+story file ──► three.js scene ──► headless Chrome ──► ffmpeg ──► film.mp4
+ (one .js)      actors, land,       draws frames         ▲
+                light, weather      in parallel          │
+                                    sounds and music ────┘
+```
+
+- **Characters that act**: jointed bodies, planted feet, faces that blink, glance and change.
+- **Fights with weight**: blades that meet, bodies that react, timing you can put on the beat.
+- **Big landscapes**: two kilometres of hills, forests and rivers from one height function.
+- **Weather and light**: rain, fire, lightning, dusk, seasons, depth of field.
+- **Checks before you look**: the engine reports clipping, floating feet, trembling and blows that miss.
+
+<details>
+<summary><b>Commands</b></summary>
+
+Run them in the skill folder. Your agent does this for you.
+
+| Command | Result |
+|---|---|
+| `node make.mjs doctor` | what is installed |
+| `node make.mjs setup --textures generated --hero alex` | your two answers |
+| `node make.mjs sheet first-light --per 3` | contact sheet |
+| `node make.mjs board first-light` | storyboard pages |
+| `node make.mjs clip first-light 4-6` | a few shots, with sound |
+| `node make.mjs clips first-light` | search for clipping and missed blows |
+| `node make.mjs render first-light --approved` | the finished film |
+
+Use your own skin with `--hero path/to/skin.png --face boy` (or `girl`).
+
+</details>
+
+<details>
+<summary><b>What a shot looks like in code</b></summary>
+
+```js
+shot('face', 3, 'Almost home.', steps(5), (t, u, W, S) => {
+  stage(W, S, .18);
+  pose(W.f.hero, t, run(0, 3, [0, -8], [0, -4.4], { human: 1, face: ['neutral', 'smile', ss(.8, 1.8, t)] }));
+  return C(u, [[.9, 17.5, -5.5], [.7, 17.55, -4.6]], [[0, 17.5, -8], [0, 17.5, -6.8]], 40, { ap: .012 });
+});
+```
+
+A shot gets the time and returns a camera. Everything else is in [`first-light.js`](skills/block-game-studio/stories/first-light.js), which has comments throughout, and in the [craft notes](skills/block-game-studio/docs/craft.md).
+
+</details>
+
+## FAQ
+
+**How long does a render take?** On a laptop with an RTX 4060, the 23 second starter clip took 48 seconds at 540x960 and 30 fps. Full size at 60 fps takes several times longer.
+
+**Does it send my files anywhere?** The renderer runs on your computer. Your agent works as it always does.
+
+<a id="can-i-publish-my-films"></a>
+**Can I publish my films?** Films made with the generated set contain nothing from Minecraft. For films that use the game's textures, follow [Minecraft's usage guidelines](https://www.minecraft.net/usage-guidelines). Its songs may be claimed or muted by video platforms.
+
+**Can I use a skin from the internet?** Use your own, or one whose maker allows it.
+
+**It says no browser was found.** Set `CHROME_PATH` to your Chrome or Edge program. For Minecraft in an unusual place, set `MC_JAR` and `MC_ASSETS`.
+
+## Contributing
+
+New stories, texture painters and sounds are welcome. Please don't add files from Minecraft or skins you didn't make.
+
+## License
+
+Copyright (C) 2026 kafies. [GNU General Public License](LICENSE), version 3 or later: you may use, change and share this skill, also for money. If you pass on a version, changed or not, it has to come with its source code under the same license.
+
+**Your films are yours.** As an additional permission under section 7 of the license, you may use the films, pictures and sound you make with this skill under any terms you like, including the generated textures, sounds and music in them.
+
+The sword-drawing motion comes from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), which was created with funding from NSF EIA-0196217.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

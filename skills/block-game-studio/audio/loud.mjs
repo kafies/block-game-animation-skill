@@ -1,0 +1,5 @@
+// How loud a Minecraft song is over time, in steps of 4 seconds (0-9), and its strongest lifts from quiet to loud: node audio/loud.mjs records/ward music/game/end/boss ...
+import { songFile, decodeRaw } from './mix.mjs';
+await Promise.all(process.argv.slice(2).map(async name => { const R = 8000, x = await decodeRaw(songFile(name), R, 1), H = R / 4, n = x.length / H | 0, e = Array.from({ length: n }, (_, i) => { let s = 0; for (let j = 0; j < H; j++) s += x[i * H + j] ** 2; return Math.sqrt(s / H); }), m = Math.max(...e), av = (a, b) => { const q = e.slice(Math.max(0, a), b); return q.reduce((s, v) => s + v, 0) / (q.length || 1); };
+  const lift = e.map((_, i) => [(av(i, i + 24) - av(i - 12, i)) / m, i / 4]).filter(([, t]) => t > 6 && t < n / 4 - 25).sort((a, b) => b[0] - a[0]), top = []; for (const l of lift) if (top.length < 3 && top.every(q => Math.abs(q[1] - l[1]) > 8)) top.push(l);
+  console.log(`${name.padEnd(42)} ${(n / 4).toFixed(0).padStart(4)}s ${Array.from({ length: Math.ceil(n / 16) }, (_, i) => Math.min(9, av(i * 16, i * 16 + 16) / m * 12 | 0)).join('')}  lifts ${top.map(q => `${q[1]}s(+${(q[0] * 100).toFixed(0)}%)`).join(' ')}`); }));
