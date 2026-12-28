@@ -94,7 +94,7 @@ The skill asks four things before it starts:
 
 *The same shots. Left: generated. Right: read from an installed game.*
 
-| | Without Minecraft | With Minecraft Java 1.20 or newer |
+| | Without Minecraft | With Minecraft Java 1.8 or newer |
 |---|---|---|
 | Textures | drawn by [`paint.mjs`](skills/block-game-studio/textures/paint.mjs) | your own game's |
 | Sounds and music | made by [`synth.mjs`](skills/block-game-studio/audio/synth.mjs) | your own game's |
@@ -219,7 +219,8 @@ Each film was made twice from the same written brief, by two fresh agents that d
 - The checks find a lot, but not everything. Watch the short clip before the full render, if you have not turned it off.
 - Films are wordless: no speech and no lip-sync. Only the title is written on screen.
 - Four mobs are ready to use: chicken, cat, golem and creeper. Any other mob has to be built first, which costs extra tokens.
-- With Minecraft, Java 1.20 or newer is read. Tested from 1.20.1 to 26.3; Bedrock is not read. Newer songs, discs and items only work if your version has them.
+- With Minecraft, Java 1.8 or newer is read; Bedrock is not. Tested with 1.8.9 and from 1.20.1 to 26.3.
+- Versions before 1.20 use only what they have: small extras that did not exist yet, like a cornflower, are left out, and the rest is swapped for the closest thing, like diamond for netherite armor. A few sounds stay silent.
 
 ## How it works
 
