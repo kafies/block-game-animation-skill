@@ -176,6 +176,15 @@ node make.mjs blender first-light 2 --frames 90    # one test picture
 node make.mjs blender first-light 2-3              # two shots, with sound
 ```
 
+**How it works**
+
+- **It asks once.** The skill checks for Blender by itself and offers it after you have seen your clip or film. No Blender, no question.
+- **You see a test first**: a picture or two and a time estimate. The whole film needs a separate yes.
+- **Nothing to install or open.** There is no add-on. The shot is exported to files, and Blender renders them in the background without touching your own projects.
+- **Blender in an unusual place?** Set `BLENDER` to the full path of the program.
+
+**Good to know**
+
 - Works with **Blender 4.2 to 4.5 LTS**. Blender 5 is not supported yet.
 - **It is much slower**: about 8 seconds a frame on a laptop with an RTX 4060, so roughly 8 minutes for one second of film at 60 fps and 3 hours for the whole starter film. Pick your best shots, or let it run overnight; it carries on where it stopped.
 - Tested on Windows with an NVIDIA card, and on the processor. AMD, Intel and Apple cards should be found too, but are untested.
