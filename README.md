@@ -201,20 +201,24 @@ Each film was made twice from the same written brief, by two fresh agents that d
 **Both modes**
 
 - The agent cannot hear. Listen to the sound yourself once.
-- The checks find a lot, but not everything. Watch the clip before the full render.
+- The checks find a lot, but not everything. Watch the short clip before the full render, if you have not turned it off.
 - Films are wordless: no speech and no lip-sync. Only the title is written on screen.
 - Mobs in lite mode: chicken, cat, golem and creeper. New ones have to be built first.
 - With Minecraft, only Java 1.21.5 to 1.21.x is read.
 
 ## How it works
 
-You stay the director. The agent stops twice and waits for you.
+You stay the director. The agent stops and waits for you.
 
 1. **Pick a title.** It offers a few, each with a hook.
 2. **Check the storyboard.** Numbered panels, one per shot. Say "panel 4 is too dark" or "she should look angry".
-3. **Say "render".** Only then is the film made: 1080x1920, 60 fps, with sound.
+3. **Watch a short clip** of the hardest part, so you see it move. Don't want clips? [Turn them off](#no-preview-clips).
+4. **Say "render".** Only then is the film made: 1080x1920, 60 fps, with sound.
 
 <img src="docs/media/storyboard.jpg" alt="Storyboard page of First Light with eight numbered panels" width="820">
+
+<a id="no-preview-clips"></a>
+**No preview clips.** In full mode the agent shows a short clip between the storyboard and the render. To skip it, say "no clips" or run `node make.mjs preview off`. It then goes straight from the storyboard to the render, which is quicker and saves tokens, but you see the movement for the first time in the finished film. `preview on` brings the clips back. Lite mode has no preview clip.
 
 Under the hood:
 
@@ -243,6 +247,7 @@ Run them in the skill folder. Your agent does this for you.
 | `node make.mjs sheet first-light --per 3` | contact sheet |
 | `node make.mjs board first-light` | storyboard pages |
 | `node make.mjs clip first-light 4-6` | a few shots, with sound |
+| `node make.mjs preview off` | no short clip before the render (`on` brings it back) |
 | `node make.mjs clips first-light` | search for clipping and missed blows |
 | `node make.mjs guard first-light` | camera in the ground, hidden characters, walking on the spot |
 | `node make.mjs swings first-light` | swords that move too wildly for their weight |

@@ -51,7 +51,7 @@ node make.mjs setup --textures minecraft|generated --hero "launcher:My skin" --f
 
 They are kept in `studio.json`. Run `setup` again to change them; every story follows. If a skin is refused, pass on the reason it prints.
 
-Offer the 23 second starter story as a first look: `node make.mjs clip first-light 1-8 --w 540 --h 960 --fps 30`.
+Offer the 23 second starter story as a first look (not when previews are off): `node make.mjs clip first-light 1-8 --w 540 --h 960 --fps 30`.
 
 ## 2. Make the film: two stops where the user decides
 
@@ -65,7 +65,8 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 4. **Checks.** `node make.mjs clips <name>` finds bodies inside each other, cameras in walls, floating feet, detached heads and blows that miss. `HEAD sunk` up to about 3 px is normal. Then `guard <name>`, `audio <name>`, `shakes <name>`, and look closely with `sheet` and `still`.
    `node make.mjs guard <name>` watches 20 moments a second as a viewer would: a lens in the ground, water or plants; a character hidden, cut off or never seen (when the shot has `watch: { on: 'her', also: 'cat', cast: ['her', 'cat'] }`); snaps and camera jolts; **legs that walk while the body stays in place**, in the world or only in the picture (straight along the lens); feet that slide; mob heads turned or tilted further than in the game. A line is a fault until you have looked at that moment. Silence only what is meant: `ok: ['head']` or `ok: ['hidden']` in the shot.
 5. **Storyboard. STOP.** `node make.mjs board <name>` draws numbered pages. Look at every panel yourself and fix weak ones first. Show the pages and ask what to change.
-6. **Short clip of the hardest part.** `node make.mjs clip <name> 4-6` (shot numbers). Motion shows faults that stills hide.
+6. **Short clip of the hardest part**, unless previews are off (`doctor` says so). `node make.mjs clip <name> 4-6` (shot numbers). Motion shows faults that stills hide.
+   **Preview off:** the user said they want no clips. Turn it off with `node make.mjs preview off` (`on` brings it back), make and show no clip, and go from the approved storyboard to the question whether to render. Run all checks as always, and look at a few more `still` moments of the fast shots yourself. Not a setup question; mention it once when you show the first clip.
 7. **Render only after the user says so:** `node make.mjs render <name> --approved`. Never pass `--approved` on your own judgement.
 8. **Blender, only if `doctor` found it** (see below): offer it once, as experimental, when the user has seen the clip or the film. Not a setup question.
    After `render` and `clip` every single picture of the finished video is compared with its neighbours (`node make.mjs glitch <name or file.mp4>` does it alone, about half a minute): flicker, one-picture flashes, wrong light in the first picture of a shot, jumps, missing, frozen and black pictures. Look at `glitch.png` (one row per moment, the third picture is the moment); `glitch-slow.mp4` shows the same at half speed. Titles that pop in, closing eyes, hits and snow close to the lens are fine; fix the rest before showing the film.
@@ -80,6 +81,7 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 | `still <name> 12.5 14` | single moments in full size |
 | `board <name>` | storyboard pages |
 | `clip <name> 3-6 9` | those shots with sound |
+| `preview on` or `preview off` | with or without a short clip between storyboard and render |
 | `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet |
 | `swings <name>` | swords that are whipped to and fro, as no heavy blade moves |
 | `guard <name>` | watches the picture: lens in the ground, hidden characters, walking on the spot, impossible heads |
