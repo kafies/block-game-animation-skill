@@ -11,11 +11,13 @@
 ![Node 20+](https://img.shields.io/badge/node-20%2B-339933?logo=node.js&logoColor=white)
 ![Minecraft optional](https://img.shields.io/badge/Minecraft-optional-e8a33d)
 
-[Install](#install) · [What you can make](#what-you-can-make) · [How it works](#how-it-works) · [Options](#three-questions-then-action) · [Blender (experimental)](#experimental-finish-it-in-blender) · [FAQ](#faq)
+[Install](#install) · [What you can make](#what-you-can-make) · [How it works](#how-it-works) · [Options](#four-questions-then-action) · [Lite mode](#lite-mode) · [Limits](#limits) · [Blender (experimental)](#experimental-finish-it-in-blender) · [FAQ](#faq)
 
 </div>
 
 An agent skill that writes, storyboards, animates, scores and renders vertical short films. Every frame is drawn by code: no AI video model, no game recording, no editing program. Have Blender? It can ray-trace the same film (experimental).
+
+**Two modes.** *Full* makes every shot by hand and looks best. [*Lite*](#lite-mode) makes a film for about 2.5 to 3 times fewer tokens.
 
 **You don't need Minecraft.** Everything you see above was made with textures, characters and sounds that this repository generates itself. If you do own the game, the films can use your real textures, songs and skin instead.
 
@@ -53,7 +55,7 @@ node make.mjs setup --textures generated --hero alex
 node make.mjs clip first-light 1-8
 ```
 
-The last line makes the 23 second starter film in `out/first-light/clip.mp4`.
+The last line makes the 23 second starter film in `out/first-light/clip.mp4`. For a lite one: `node go.mjs film moon-chicken`.
 
 </details>
 
@@ -69,11 +71,11 @@ Click a film to open its clip. The clips are silent; films you render have sound
 | The starter story, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a turn, 2:14 |
 | Copy this one first | Rain, fire, collapse | Seasons, wide valleys | House, props, quick cuts |
 
-All four are in this repository as plain story files, ready to change.
+All four are made in full mode and are in this repository as plain story files, ready to change. [Three lite films](#lite-mode) are further down.
 
-## Three questions, then action
+## Four questions, then action
 
-The skill asks three things before it starts:
+The skill asks four things before it starts:
 
 ### 1. Do you have Minecraft?
 
@@ -121,6 +123,89 @@ The expressions are a choice of their own:
 
 You can mix everything, even per character, and try the other kind at any time with `--eyes` and `--expressions` (`custom` or `minecraft`).
 
+### 4. Full or lite?
+
+| | Full | Lite |
+|---|---|---|
+| Good for | anything, above all fights and storms | short, quiet stories |
+| Look | richest acting, light and detail | same engine and textures, plainer staging |
+| Sword fights | made by hand, blow by blow | a list of ready-made moves |
+| Tokens for a 45 to 50 second film | about 480,000 to 635,000 | about 150,000 to 250,000 |
+
+You choose for each film. Not sure? Start with lite, and go full when a story deserves it.
+
+## Lite mode
+
+Say "use lite mode" when you ask for a film. These three were made that way:
+
+| [The Chicken Who Wanted the Moon](skills/block-game-studio/stories/moon-chicken.js) | [The Cat Who Waited](skills/block-game-studio/stories/the-cat-who-waited.js) | [The Knight on the Hill](skills/block-game-studio/stories/the-knight-on-the-hill.js) |
+|:---:|:---:|:---:|
+| <a href="docs/media/lite-chicken.mp4"><img src="docs/media/lite-chicken.gif" alt="A small hen looks up at a big moon and finds it again in a lake" width="200"></a> | <a href="docs/media/lite-cat.mp4"><img src="docs/media/lite-cat.gif" alt="A cat waits under a tree through the seasons until its girl comes back" width="200"></a> | <a href="docs/media/lite-knight.mp4"><img src="docs/media/lite-knight.gif" alt="A girl fights a dark knight beside a lantern at night" width="200"></a> |
+| Quiet and funny, 29 s | Four seasons, 45 s | With a sword fight, 51 s |
+
+### The same film in both modes
+
+<img src="docs/media/lite-compared.jpg" alt="Five moments of The Knight on the Hill, full mode in the top row and lite mode below" width="820">
+
+*"The Knight on the Hill", written twice from the same brief. Top: full. Bottom: lite.*
+
+### What it saves
+
+Each film was made twice from the same written brief, by two fresh agents that did not know the story (Claude Opus 5.6).
+
+| Film | Full | Lite | Saving |
+|---|---:|---:|---:|
+| The Cat Who Waited, quiet, 45 s | 482,000 | 153,000 | 3.2 times fewer |
+| A Light for the Creeper, quiet | 507,000 | 206,000 | 2.5 times fewer |
+| The Knight on the Hill, 17 s sword fight | 635,000 | 248,000 | 2.6 times fewer |
+
+<details>
+<summary><b>How this was counted</b></summary>
+
+- Counted is everything the agent read for the first time plus everything it wrote, from the first message to the first finished video. Changes you ask for afterwards come on top.
+- Agents also read their earlier conversation again at every step, from a cache and at a lower price. That is not in the table. With it, the saving was 1.6 to 2.8 times.
+- Both were tested as skills of their own: full with a larger sister version of this skill, lite without the main guide. Here a lite agent sees the main guide first, which adds about 4,000 tokens.
+- It is one try per film and mode. Take it as a rough size, not a promise.
+- Rendering and running the checks happen on your computer and cost no tokens. Only pictures and results the agent looks at do.
+
+</details>
+
+### Why it is cheaper
+
+- **One short guide.** [`LITE.md`](skills/block-game-studio/LITE.md) is 8 KB and enough for a normal story.
+- **A story is a list.** Ground, walking, footsteps, camera moves, light and music are done by the [kit](skills/block-game-studio/engine/kit.js). A story says only who does what:
+
+```js
+{ id: 'comes', d: 4, note: 'It brings a rose.',
+  iron: [[0, { p: ['top', 6, 0] }], [3, { p: ['top', 2, 0], aR: -.95 }]], rose: { in: 'iron.R' },
+  cam: { on: 'girl', also: 'iron', a: 180, r: 8 } },
+```
+
+- **A fight is a list of moves**, with contact, reactions, sounds and cameras built in:
+
+```js
+{ id: 'duel', fight: ['her', 'him'], place: 'top',
+  moves: ['him charge', 'her strike', 'him strike', 'her duck', 'her push', 'him throw', 'her rise', 'him strike', 'her helmet'] },
+```
+
+- **Short answers.** One command runs all checks and prints a few lines and one small picture.
+
+## Limits
+
+**Lite mode**
+
+- **Ready-made sword fights are not perfect.** A sword can still flick or swing oddly, brush a body or tremble for a moment. The check lists where. A fight that has to look great needs hands-on fixing, spot by spot, or full mode.
+- Fights are one against one, from nine moves: charge, strike, duck, push, throw, rise, and the endings helmet, beat and finish.
+- No storms, magic, collapses or big battles. Those need full mode.
+
+**Both modes**
+
+- The agent cannot hear. Listen to the sound yourself once.
+- The checks find a lot, but not everything. Watch the clip before the full render.
+- Films are wordless: no speech and no lip-sync. Only the title is written on screen.
+- Mobs in lite mode: chicken, cat, golem and creeper. New ones have to be built first.
+- With Minecraft, only Java 1.21.5 to 1.21.x is read.
+
 ## How it works
 
 You stay the director. The agent stops twice and waits for you.
@@ -144,7 +229,7 @@ story file ──► three.js scene ──► headless Chrome ──► ffmpeg �
 - **Fights with weight**: blades that meet, bodies that react, timing you can put on the beat.
 - **Big landscapes**: two kilometres of hills, forests and rivers from one height function.
 - **Weather and light**: rain, fire, lightning, dusk, seasons, depth of field.
-- **Checks before you look**: the engine reports clipping, floating feet, trembling and blows that miss.
+- **Checks before you look**: the engine reports clipping, sliding feet, walking on the spot, trembling, hidden characters and blows that miss. A finished video is compared picture by picture for flicker and jumps.
 
 <details>
 <summary><b>Commands</b></summary>
@@ -159,8 +244,20 @@ Run them in the skill folder. Your agent does this for you.
 | `node make.mjs board first-light` | storyboard pages |
 | `node make.mjs clip first-light 4-6` | a few shots, with sound |
 | `node make.mjs clips first-light` | search for clipping and missed blows |
+| `node make.mjs guard first-light` | camera in the ground, hidden characters, walking on the spot |
+| `node make.mjs swings first-light` | swords that move too wildly for their weight |
+| `node make.mjs glitch first-light` | every picture of the finished video |
 | `node make.mjs render first-light --approved` | the finished film |
 | `node make.mjs blender first-light 2-3` | experimental: shots ray-traced in Blender |
+
+Short commands for lite stories:
+
+| Command | Result |
+|---|---|
+| `node go.mjs new my-story` | an empty story file |
+| `node go.mjs check my-story` | all checks and one small overview picture |
+| `node go.mjs look my-story 3` | one shot, bigger |
+| `node go.mjs film my-story` | the film with sound |
 
 Use your own skin with `--hero path/to/skin.png --face boy` (or `girl`).
 
@@ -210,6 +307,8 @@ node make.mjs blender first-light 2-3              # two shots, with sound
 - Tested on Windows with an NVIDIA card, and on the processor. AMD, Intel and Apple cards should be found too, but are untested.
 
 ## FAQ
+
+**Can I start in lite mode and switch to full?** Yes. The story, title and storyboard stay useful, but the story file is written again, so the full price is due for that part.
 
 **How long does a render take?** On a laptop with an RTX 4060, the 23 second starter clip took 48 seconds at 540x960 and 30 fps. Full size at 60 fps takes several times longer.
 

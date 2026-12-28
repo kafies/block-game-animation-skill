@@ -193,7 +193,7 @@ export function chicken() {
   const wing = [-1, 1].map(s => { const j = joint(b, s * 3, 6, 0); j.add(at(B(1, 4, 6, 24, 13), s * .5, -2, 0)); return j; });
   const h = joint(b, 0, 4, 4); h.add(at(B(4, 6, 3, 0, 0), 0, 3, .5), at(B(4, 2, 2, 14, 0), 0, 3, 3), at(B(2, 2, 2, 14, 4), 0, 1, 2));
   const legs = [-1, 1].map(s => { const j = joint(g, s * 1.5, 5, 0); j.add(at(B(3, 5, 3, 26, 0), 0, -2.5, 1)); j.userData.foot = 5; return j; });
-  const beak = joint(h, 0, 3, 4.4);
+  h.rotation.order = 'YXZ'; /* turn first, then nod: a mob never tilts its head to the side */ const beak = joint(h, 0, 3, 4.4);
   return { g, h, b, beak, set(x, y, z, ry, { walk = 0, t = 0, ph = t * 11, hx = 0, hy = 0, flap = 0, sit = 0, shut } = {}) {
     mat.map = wink(t, shut) ? closed : open;
     g.visible = true; const s = Math.sin(ph) * walk; g.position.set(x, y - sit * 4 * PX + .3 * PX, z); /* the flat feet lie just above the ground: in the same plane both flicker */ g.rotation.set(0, ry, 0);
@@ -290,10 +290,13 @@ export function cakeBlock() {
 export function flowerPot() { const g = new THREE.Group(), p = new THREE.Mesh(plantGeo(), plantMat('poppy')), pot = wood(6, 6, 6, 'flower_pot'), dirt = wood(4, .4, 4, 'dirt'); p.position.y = .25; p.castShadow = p.receiveShadow = true; pot.geometry.attributes.uv.array.forEach((v, i, a) => { if (i % 2 === 0) a[i] = v + 5 / 16; }); g.add(at(pot, 0, 3, 0), at(dirt, 0, 5.9, 0), p); return g; }
 
 // ---------- captions in the game's own font ----------
-export function drawTitle(g, W, H, lines) { lines.forEach((l, i) => drawCaption(g, W, H, l, 1.5, .34 + i * .075)); }
+/** Width of a line in font pixels. */
+const lineWidth = l => [...l].reduce((n, ch) => { const c = ch.charCodeAt(0); let w = ch === ' ' ? 3 : 0; if (!w) for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if (px('font/ascii', c % 16 * 8 + x, (c >> 4) * 8 + y)[3] > 60) w = x + 1; return n + w + 1; }, -1);
+/** A title too long for the picture gets smaller letters instead of breaking its lines a second time. */
+export function drawTitle(g, W, H, lines) { const long = Math.max(...lines.map(lineWidth)), k = Math.min(12, Math.floor(1080 * .92 / long)) / 8; lines.forEach((l, i) => drawCaption(g, W, H, l, k, .34 + i * .075)); }
 export function drawCaption(g, W, H, text, k = 1, yk = .765) {
-  if (!text) return; const s = Math.round(W / 1080 * 8 * k), glyph = ch => { const c = ch.charCodeAt(0), gx = c % 16 * 8, gy = (c >> 4) * 8; let w = 0; for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if (px('font/ascii', gx + x, gy + y)[3] > 60) w = x + 1; return { gx, gy, w: ch === ' ' ? 3 : w }; }, len = l => [...l].reduce((a, c) => a + glyph(c).w + 1, -1);
-  const z = Math.max(2, s), max = Math.floor(W * .92 / z), lines = ['']; for (const w of text.split(' ')) { const t = lines.at(-1) ? lines.at(-1) + ' ' + w : w; len(t) > max ? lines.push(w) : lines[lines.length - 1] = t; }
+  if (!text) return; const s = W < 700 ? W / 135 * k : Math.round(W / 1080 * 8 * k), glyph = ch => { const c = ch.charCodeAt(0), gx = c % 16 * 8, gy = (c >> 4) * 8; let w = 0; for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if (px('font/ascii', gx + x, gy + y)[3] > 60) w = x + 1; return { gx, gy, w: ch === ' ' ? 3 : w }; }, len = l => [...l].reduce((a, c) => a + glyph(c).w + 1, -1);
+  const z = W < 700 ? s : Math.max(2, s), max = Math.floor(W * .92 / z), lines = ['']; for (const w of text.split(' ')) { const t = lines.at(-1) ? lines.at(-1) + ' ' + w : w; len(t) > max ? lines.push(w) : lines[lines.length - 1] = t; }
   const y0 = H * yk - lines.length * 11 * z / 2; for (const [off, col] of [[z, 'rgba(20,20,24,.9)'], [0, '#fff']]) lines.forEach((l, i) => { let x = Math.round(W / 2 - len(l) * z / 2); g.fillStyle = col; for (const ch of l) { const q = glyph(ch); if (ch !== ' ') for (let b = 0; b < 8; b++) for (let a = 0; a < q.w; a++) if (px('font/ascii', q.gx + a, q.gy + b)[3] > 60) g.fillRect(x + a * z + off, Math.round(y0 + (i * 11 + b) * z + off), z, z); x += (q.w + 1) * z; } });
 }
 
@@ -317,7 +320,7 @@ export function findClips(actors, min = .1, cam) {
   // legs through each other, arms through the own legs
   actors.forEach((a, i) => { if (!a.visible) return; const P = list.filter(b => b.i === i), G = P.filter(b => b.leg); for (const h of G) for (const b of P) { const arm = b.arm && !b.leg; if (!arm && !(b.leg > h.leg)) continue; let d = 9; const T = b.c.clone().sub(h.c), axes = [...h.ax, ...b.ax]; h.ax.forEach(p => b.ax.forEach(q => { const c = p.clone().cross(q); if (c.lengthSq() > 1e-4) axes.push(c.normalize()); })); for (const l of axes) d = Math.min(d, h.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * h.h[k], 0) + b.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * b.h[k], 0) - Math.abs(T.dot(l))); if (d > .9 * PX * (a.scale.x || 1)) { const k = (arm ? 'ARM through leg of ' : 'LEGS through each other: ') + (a.name || 'mob'); seen[k] = Math.max(seen[k] || 0, d); } } });
   // heads sunk into their own body
-  actors.forEach((a, i) => { if (!a.visible) return; const P = list.filter(b => b.i === i), H = P.filter(b => b.head); for (const h of H) for (const b of P) { if (b.head || b.neck) continue; const T = b.c.clone().sub(h.c); let d = 9; for (const l of [...h.ax, ...b.ax]) { const e = h.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * h.h[k], 0) + b.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * b.h[k], 0) - Math.abs(T.dot(l)); d = Math.min(d, e); } if (d > 1.6 * PX * (a.scale.x || 1)) { const k = 'HEAD sunk into body of ' + (a.name || 'mob'); seen[k] = Math.max(seen[k] || 0, d); } } });
+  actors.forEach((a, i) => { if (!a.visible) return; const P = list.filter(b => b.i === i), H = P.filter(b => b.head); for (const h of H) for (const b of P) { if (b.head || b.neck) continue; const T = b.c.clone().sub(h.c); let d = 9; for (const l of [...h.ax, ...b.ax]) { const e = h.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * h.h[k], 0) + b.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * b.h[k], 0) - Math.abs(T.dot(l)); d = Math.min(d, e); } if (d > (a.userData.nod ? 2.8 /* a fighter's chin goes to the chest in a heavy blow */ : 1.6) * PX * (a.scale.x || 1)) { const k = 'HEAD sunk into body of ' + (a.name || 'mob'); seen[k] = Math.max(seen[k] || 0, d); } } });
   // hovering characters: the lowest point of legs and body must rest on a block (only for actors marked `grounded`)
   actors.forEach(a => { if (!a.visible || !a.userData.grounded) return; const m = lowest(a); if (!m) return; const d = [.012, .05, .1, .2, .35, .6].find(k => vox.some(v => { const q = v.worldToLocal(V(m.x, m.y - k, m.z)); return v.userData.vox.has(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)); })); if (d !== .012) seen['HOVERING ' + (a.name || 'mob')] = d ?? 1; });
   // floating props: an anchor point has to rest on or in a block

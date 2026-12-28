@@ -1,13 +1,20 @@
 ---
 name: block-game-studio
-description: Makes cinematic vertical short films (MP4) in a Minecraft-like block world, entirely from code, with characters that act, sword fights, landscapes, sound and music. Works with the user's own Minecraft textures and skin, or with a generated set when they have neither. Use when somebody wants a Minecraft-style story, short, trailer, animation or fight scene, or wants to change one made here.
+description: Makes cinematic vertical short films (MP4) in a Minecraft-like block world, entirely from code, with characters that act, sword fights, landscapes, sound and music. Works with the user's own Minecraft textures and skin, or with a generated set when they have neither. Use when somebody wants a Minecraft-style story, short, trailer, animation or fight scene, or wants to change one made here. Has a lite mode for making a film with far fewer tokens.
 ---
 
 # Block game studio
 
 One story file in, one 1080x1920 60 fps MP4 out. three.js draws every frame in headless Chrome, the sound is mixed in Node, ffmpeg encodes. No AI video model and no game recording.
 
-## 1. Set up: ask three questions first
+## Two modes
+
+- **Full** (this page): every shot and every fight is made by hand. Richest acting, storms, collapses, polished fights.
+- **Lite** (`LITE.md`): a story is a short list of who does what, fights are ready-made moves. About 2.5 to 3 times fewer tokens, plainer pictures, and sword fights that can still have odd swings.
+
+**Lite chosen? Do section 1 below, then read `LITE.md` and stop reading this page.** Do not mix the two guides.
+
+## 1. Set up: ask four questions first
 
 Do this once per project, before talking about the story.
 
@@ -32,8 +39,9 @@ node make.mjs doctor
    - *Custom* → drawn eyes and brows that look around and show feelings.
    - *Minecraft* → the eyes exactly as they are painted on the skin. They blink; the mouth still moves.
    - Ask in the same question about the **expressions** (`docs/media/expressions.jpg`): *custom* is a drawn mouth and brows, best for emotional close-ups; *Minecraft* changes a few pixels of the skin's face, good for light, quick, funny stories.
+4. **Full or lite?** Say it in one line: lite uses about 2.5 to 3 times fewer tokens and is good for quiet stories; full looks richer and is the one for a fight that must look great. It is a choice for each film: ask again for the next one unless they said "always". It is not stored by `setup`.
 
-Save the answers, and never guess them:
+Save the first three answers, and never guess them:
 
 ```
 node make.mjs setup --textures minecraft|generated --hero steve|alex --eyes custom|minecraft --expressions custom|minecraft
@@ -67,12 +75,13 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 
 | Command | What it does |
 |---|---|
-| `doctor`, `setup` | what is installed; store the three answers |
+| `doctor`, `setup` | what is installed; store the answers |
 | `sheet <name> [shot ids] --per 3 --cols 6 --scale .4` | contact sheet |
 | `still <name> 12.5 14` | single moments in full size |
 | `board <name>` | storyboard pages |
 | `clip <name> 3-6 9` | those shots with sound |
 | `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet |
+| `swings <name>` | swords that are whipped to and fro, as no heavy blade moves |
 | `guard <name>` | watches the picture: lens in the ground, hidden characters, walking on the spot, impossible heads |
 | `glitch <name or file.mp4>` | every picture of a finished video: flicker, flashes, jumps, missing pictures (runs by itself after `render` and `clip`) |
 | `audio <name>` | sound only |
