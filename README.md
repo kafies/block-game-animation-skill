@@ -17,7 +17,7 @@
 
 An agent skill that writes, storyboards, animates, scores and renders vertical short films. Every frame is drawn by code: no AI video model, no game recording, no editing program. Have Blender? It can ray-trace the same film (experimental).
 
-**Two modes.** *Full* makes every shot by hand and looks best. [*Lite*](#lite-mode) saves about 60 to 70% of the tokens.
+**Two modes.** *Full* designs every shot for your story and looks best. [*Lite*](#lite-mode) saves about 60 to 70% of the tokens.
 
 **You don't need Minecraft.** Everything you see above was made with textures, characters and sounds that this repository generates itself. If you do own the game, the films can use your real textures, songs and skin instead.
 
@@ -140,7 +140,7 @@ You can mix everything, even per character, and try the other kind at any time w
 |---|---|---|
 | Good for | anything, above all fights and storms | short, quiet stories |
 | Look | richest acting, light and detail | same engine and textures, plainer staging |
-| Sword fights | made by hand, blow by blow | a list of ready-made moves |
+| Sword fights | every hit designed for your story | a list of ready-made moves |
 | Tokens for a 45 to 50 second film | about 480,000 to 635,000 | about 150,000 to 250,000 |
 
 You choose for each film. Not sure? Start with lite, and go full when a story deserves it.
