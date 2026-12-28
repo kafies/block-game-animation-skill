@@ -105,7 +105,8 @@ export function gameTextures(jar) {
     if (m = n.match(/^entity\/equipment\/humanoid(_leggings)?\/(\w+)$/)) return get(`models/armor/${m[2]}_layer_${m[1] ? 2 : 1}`); // until 1.21.1
     if (m = n.match(/^entity\/bed\/(\w+)$/)) return bedSheet(get, m[1]);
     if (m = n.match(/^entity\/(\w+)\/(\w+)$/)) return get(`entity/${m[1]}/${m[1]}_${m[2]}`) || get(`entity/${m[1]}/${m[1]}_${m[2].replace('_' + m[1], '')}`); // 26.1: cat/red became cat/cat_red, chicken/temperate_chicken became chicken/chicken_temperate
-    if (own(PIECES, n)) { const [f, x, y, w, h, size] = PIECES[n], b = get(f), p = b && decode(b); if (p?.width === size) { const out = blank(w, h); put(p, x, y, w, h, out, 0, 0); return encode(out); } }
+    if (own(PIECES, n)) { const [f, x, y, w, h, size] = PIECES[n], b = get(f), p = b && decode(b); if (p?.width === size || (f === 'particle/particles' && p?.width === 256)) { // 1.13 has the same sheet with more room around it
+      const out = blank(w, h); put(p, x, y, w, h, out, 0, 0); return encode(out); } }
     return null;
   };
   const texture = n => find(n) || (old ? nearest(n, find) : null);

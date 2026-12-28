@@ -219,7 +219,7 @@ Each film was made twice from the same written brief, by two fresh agents that d
 - The checks find a lot, but not everything. Watch the short clip before the full render, if you have not turned it off.
 - Films are wordless: no speech and no lip-sync. Only the title is written on screen.
 - Four mobs are ready to use: chicken, cat, golem and creeper. Any other mob has to be built first, which costs extra tokens.
-- With Minecraft, Java 1.8 or newer is read; Bedrock is not. Tested with 1.8.9 and from 1.20.1 to 26.3.
+- With Minecraft, Java 1.8 or newer is read; Bedrock is not. Tested with 1.8.9, 1.9.4, 1.12.1, 1.13.2, 1.16.5, 1.19.2 and from 1.20.1 to 26.4.1.
 - Versions before 1.20 use only what they have: small extras that did not exist yet, like a cornflower, are left out, and the rest is swapped for the closest thing, like diamond for netherite armor. A few sounds stay silent. The agent is told what your version lacks and plans without it; newer things only go in if you ask for them.
 
 ## How it works
