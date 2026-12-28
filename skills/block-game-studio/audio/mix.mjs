@@ -26,10 +26,12 @@ function openSounds() {
     const o = JSON.parse(fs.readFileSync(f)).objects, file = k => o[k] && path.join(dir, 'objects', o[k].hash.slice(0, 2), o[k].hash), s = file('minecraft/sounds.json');
     if (s && fs.existsSync(s)) return { file, ev: JSON.parse(fs.readFileSync(s)) };
   }
-  throw Error('Minecraft sounds not found. Launch Minecraft Java 1.21+ once, or set MC_ASSETS to its assets folder.');
+  throw Error('Minecraft sounds not found. Launch Minecraft Java 1.20 or newer once, or set MC_ASSETS to its assets folder.');
 }
+/** What these songs were called until 1.20.1. */
+const OLD_SONGS = { minecraft: 'calm1', clark: 'calm2', sweden: 'calm3', subwoofer_lullaby: 'hal1', living_mice: 'hal2', haggstrom: 'hal3', danny: 'hal4', dry_hands: 'piano1', wet_hands: 'piano2', mice_on_venus: 'piano3', key: 'nuance1', oxygene: 'nuance2' };
 /** Song or disc from the installed game, such as 'records/pigstep' or 'music/game/sweden'. */
-export const songFile = n => { const p = openSounds().file(`minecraft/sounds/${n}.ogg`); if (!p || !fs.existsSync(p)) throw Error('song not in this Minecraft install: ' + n); return p; };
+export const songFile = n => { const S = openSounds(), at = k => S.file(`minecraft/sounds/${k}.ogg`), p = at(n) || (OLD_SONGS[n.slice(11)] && at('music/game/' + OLD_SONGS[n.slice(11)])); if (!p || !fs.existsSync(p)) throw Error('song not in this Minecraft install: ' + n); return p; };
 export const decodeRaw = (f, sr, ch, from = 0, len = 0) => new Promise((ok, no) => { const p = spawn(ff.path, ['-loglevel', 'error', '-ss', from, '-i', f.replaceAll('\\', '/'), ...(len ? ['-t', len] : []), '-f', 'f32le', '-ac', ch, '-ar', sr, '-']), b = []; p.stdout.on('data', d => b.push(d)); p.on('error', no); p.on('close', c => { if (c) return no(Error('cannot decode ' + f)); const d = Buffer.concat(b); ok(new Float32Array(d.buffer.slice(d.byteOffset, d.byteOffset + (d.length >> 2 << 2)))); }); });
 const decode = f => new Promise((ok, no) => { const p = spawn(ff.path, ['-loglevel', 'error', '-i', f.replaceAll('\\', '/'), '-f', 'f32le', '-ac', '1', '-ar', SR, '-']), b = []; p.stdout.on('data', d => b.push(d)); p.on('error', no); p.on('close', c => { if (c) return no(Error('cannot decode ' + f)); const d = Buffer.concat(b); ok(new Float32Array(d.buffer.slice(d.byteOffset, d.byteOffset + (d.length >> 2 << 2)))); }); });
 

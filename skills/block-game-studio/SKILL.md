@@ -30,7 +30,7 @@ node make.mjs doctor
 **Then ask, in one message, and wait for the answers** (use the question tool if there is one):
 
 1. **Do you have Minecraft Java on this computer?**
-   - *Yes* → textures, sounds and songs are read live from their own game (Java 1.21.5 to 1.21.x). Nothing is copied into the project except their own skin.
+   - *Yes* → textures, sounds and songs are read live from their own game (Java 1.20 or newer). Nothing is copied into the project except their own skin.
    - *No* → every texture, sound and song is generated. If `doctor` found no Minecraft but they say yes, ask where it is and set `MC_JAR` (client .jar) and `MC_ASSETS` (assets folder).
 2. **Who is the hero?**
    - *My own skin* → ask for the PNG file (64x64 or 64x32), or the name it has in the Minecraft launcher. Also ask whether to draw the face as a boy or a girl.

@@ -1,12 +1,12 @@
 // Where textures and skins come from. The user's answers are kept in studio.json (never committed): their own Minecraft, or our generated set.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { findJar, openJar, launcherSkins } from './minecraft.mjs'; import { paint } from '../textures/paint.mjs'; import { encode, decode } from '../textures/png.mjs';
+import { findJar, openJar, gameTextures, launcherSkins } from './minecraft.mjs'; import { paint } from '../textures/paint.mjs'; import { encode, decode } from '../textures/png.mjs';
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), CONFIG = path.join(ROOT, 'studio.json'), SKINS = path.join(ROOT, 'skins');
 export const studio = () => fs.existsSync(CONFIG) ? JSON.parse(fs.readFileSync(CONFIG, 'utf8')) : null;
 /** -> { label, texture(name) -> PNG file or null } */
 export function openAssets(cfg) {
   const own = n => { const f = path.join(SKINS, path.basename(n) + '.png'); return fs.existsSync(f) ? fs.readFileSync(f) : null; }, done = new Map();
-  if (cfg.textures === 'minecraft') { const file = findJar(), jar = openJar(file); return { label: 'your own Minecraft (' + path.basename(file) + ')', texture: n => n.startsWith('skin/') ? own(n.slice(5)) : jar(`assets/minecraft/textures/${n}.png`) }; }
+  if (cfg.textures === 'minecraft') { const file = findJar(), game = gameTextures(openJar(file)); return { label: 'your own Minecraft (' + path.basename(file) + ')', texture: n => n.startsWith('skin/') ? own(n.slice(5)) : game(n) }; }
   return { label: 'the generated set', texture: n => { if (n.startsWith('skin/')) return own(n.slice(5)); if (!done.has(n)) done.set(n, encode(paint(n))); return done.get(n); } };
 }
 const mean = l => l.length ? [0, 1, 2].map(k => Math.round(l.reduce((a, c) => a + c[k], 0) / l.length)) : null, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
