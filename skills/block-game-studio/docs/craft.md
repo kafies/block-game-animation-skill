@@ -57,7 +57,7 @@ What makes these films work, and the mistakes that cost the most time. Read it b
 ## Sound
 - Music carries a wordless film. End on the song's own ending or fade over 2 to 3 seconds; never cut inside a phrase.
 - Rain and wind stay under everything. Every blow, step and door has its sound.
-- For fights put hits on loud notes: `node audio/beat.mjs <song> <from> <seconds>` lists them (Minecraft songs only).
+- For fights put hits on loud notes: `node audio/beat.mjs <song> <from> <seconds>` lists them (Minecraft songs only). `node audio/loud.mjs <song> <song>` shows how loud each song is over time and where it lifts, to pick one.
 
 ## Technique
 - Every frame depends only on its time, or parallel rendering shows jumps.

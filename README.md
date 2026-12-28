@@ -61,6 +61,17 @@ The last line makes the 23 second starter film in `out/first-light/clip.mp4`. Fo
 
 **Needs:** Node 20 or newer, Chrome or Edge, and a graphics card. Made and tested on Windows 11; macOS and Linux paths are included but untested.
 
+### Disk space
+
+| What | Size |
+|---|---|
+| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 85 MB) |
+| After `npm install` | about 145 MB more |
+| A finished film, 1080x1920 at 60 fps | about 30 to 60 MB a minute |
+| Blender finish (experimental) | **200 to 350 MB for every shot**, plus about 0.7 GB of pictures for every minute of film |
+
+Only Blender needs a lot: about 2 GB for the 8 shots of First Light, and about 16 GB for a film of nearly 3 minutes with 40 shots. These files stay in `out/<story>/cycles/` so a stopped render can go on. When your film is finished you can delete that folder.
+
 ## What you can make
 
 Click a film to open its clip. The clips are silent; films you render have sound.
@@ -263,7 +274,7 @@ Short commands for lite stories:
 
 | Command | Result |
 |---|---|
-| `node go.mjs new my-story` | an empty story file |
+| `node go.mjs new my-story` | a small story file to start from |
 | `node go.mjs check my-story` | all checks and one small overview picture |
 | `node go.mjs look my-story 3` | one shot, bigger |
 | `node go.mjs film my-story` | the film with sound |
@@ -313,6 +324,7 @@ node make.mjs blender first-light 2-3              # two shots, with sound
 
 - Works with **Blender 4.2 to 4.5 LTS**. Blender 5 is not supported yet.
 - **It is much slower**: about 8 seconds a frame on a laptop with an RTX 4060, so roughly 8 minutes for one second of film at 60 fps and 3 hours for the whole starter film. Pick your best shots, or let it run overnight; it carries on where it stopped.
+- **It fills your disk**: 200 to 350 MB a shot. See [disk space](#disk-space), and delete `out/<story>/cycles/` when you are done.
 - Tested on Windows with an NVIDIA card, and on the processor. AMD, Intel and Apple cards should be found too, but are untested.
 
 ## FAQ

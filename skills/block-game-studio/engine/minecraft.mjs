@@ -3,7 +3,7 @@ import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'
 const HOME = os.homedir(), DATA = process.env.APPDATA || (process.platform === 'darwin' ? HOME + '/Library/Application Support' : HOME);
 const ver = f => (path.basename(f).match(/^(?:minecraft-)?1\.(\d+)(?:\.(\d+))?(?:-client)?\.jar$/) || []).slice(1).map(n => +n || 0);
 export function findJar() {
-  if (process.env.MC_JAR) return process.env.MC_JAR; const out = [];
+  const own = process.env.MC_JAR; if (own) { if (!fs.existsSync(own) || !fs.statSync(own).isFile()) throw Error('MC_JAR names a file that is not there: ' + own); return own; } const out = [];
   for (const d of [path.join(DATA, process.platform === 'darwin' ? 'minecraft' : '.minecraft', 'versions'), path.join(HOME, '.minecraft/versions'), path.join(DATA, 'PrismLauncher/libraries/com/mojang/minecraft'), path.join(HOME, '.local/share/PrismLauncher/libraries/com/mojang/minecraft')])
     if (fs.existsSync(d)) for (const v of fs.readdirSync(d)) { const p = path.join(d, v); if (fs.statSync(p).isDirectory()) for (const f of fs.readdirSync(p)) if (ver(f).length) out.push(path.join(p, f)); }
   const ok = out.filter(f => { const v = ver(f); return v[0] === 21 && v[1] >= 5; }).sort((a, b) => ver(b)[1] - ver(a)[1]); // 1.21.5+ has this file layout

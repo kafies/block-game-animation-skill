@@ -82,7 +82,7 @@ Offer the 23 second starter story as a first look (not when previews are off): `
 | `board <name>` | storyboard pages |
 | `clip <name> 3-6 9` | those shots with sound |
 | `preview on` or `preview off` | with or without a short clip between storyboard and render |
-| `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet |
+| `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet. For a long list from `feet`: save it to a file, then `python tools/slide.py <file>` names only the faults |
 | `swings <name>` | swords that are whipped to and fro, as no heavy blade moves |
 | `guard <name>` | watches the picture: lens in the ground, hidden characters, walking on the spot, impossible heads |
 | `glitch <name or file.mp4>` | every picture of a finished video: flicker, flashes, jumps, missing pictures (runs by itself after `render` and `clip`) |
@@ -102,7 +102,7 @@ The same animation with ray-traced light, soft shadows and reflections. It needs
 2. **Say how long it will take before you start**: seconds a frame from the test, times 60 frames for every second of film. Offer `--fps 30`, `--pct 50` or a few chosen shots when it is long.
 3. **A few shots:** `node make.mjs blender <name> 4-6` makes `out/<name>/blender.mp4`. **The whole film** only after a yes: `node make.mjs blender <name> all --approved`.
 
-Options: `--pct 75` picture size while rendering, `--samples 32`, `--fps 60`. It can be stopped and started again; finished frames are kept until the shot or the options change. Every exported shot takes about 250 MB in `out/<name>/cycles/`, which can be deleted afterwards. Run long renders in the background.
+Options: `--pct 75` picture size while rendering, `--samples 32`, `--fps 60`. It can be stopped and started again; finished frames are kept until the shot or the options change. Every exported shot takes 200 to 350 MB in `out/<name>/cycles/`, plus about 0.7 GB of pictures for each minute of film. Tell the user the total before you start, and when they are happy with the finished film ask whether to delete that folder. Run long renders in the background.
 
 - It shows what is in the animation: clipping and pops stay. Fix them first with the checks above.
 - Rain, fire, dust, embers, faces, titles and captions come along. Not drawn: water splashes, glowing rings, the moon, light shafts.
