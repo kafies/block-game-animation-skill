@@ -178,14 +178,24 @@ export const mix = (a, b, k) => { const o = {}; for (const n in ZERO) o[n] = ler
 
 
 /** The game's chicken model. */
+/** Living eyes for every animal. EYES: its painted eye pixels ([x, y] on the texture) and the colour of the closed lid; two pixels high: the upper row takes the skin between the eyes. A new animal needs one line here.
+ * Given to set() as `shut`: 1 closed (asleep, happy), 0 wide open, left out: it blinks by itself every four seconds or so. */
+const EYES = { cat: [[[5, 6], [6, 6], [8, 6], [9, 6]], [112, 62, 26]], chicken: [[[3, 4], [6, 4]], [112, 104, 98]],
+  creeper: [[[9, 11], [10, 11], [13, 11], [14, 11]], [28, 74, 24], [[9, 10], [10, 10], [13, 10], [14, 10]]], golem: [[[9, 14], [10, 14], [13, 14], [14, 14]], [104, 72, 58], [[9, 13], [10, 13], [13, 13], [14, 13]]] };
+let blinkers = 0;
+function mobEyes(kind, w, h, get) { // get(x, y): the pixel with open eyes
+  const [low, lash, up = []] = EYES[kind], on = (l, x, y) => l.some(q => q[0] === x && q[1] === y), shut = pixTex(w, h, (x, y) => on(low, x, y) ? [...lash, 255] : on(up, x, y) ? get(11, y) : get(x, y)); shut.generateMipmaps = false; shut.minFilter = THREE.NearestFilter; return shut;
+}
+const blinker = () => { const off = (blinkers++ * 1.37) % 3; return (t, shut) => shut === undefined ? (t + off) % 4.3 > 4.16 : shut > .5; };
 export function chicken() {
-  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ map: pixTex(64, 32, (x, y) => px('entity/chicken/temperate_chicken', x, y)), roughness: .9, alphaTest: .3, side: THREE.DoubleSide }), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32);
-  const b = joint(g, 0, 5, 0), torso = at(B(6, 8, 6, 0, 9), 0, 3, 0); torso.rotation.x = PI2; b.add(torso);
+  const wink = blinker(), closed = mobEyes('chicken', 64, 32, (x, y) => px('entity/chicken/temperate_chicken', x, y)), g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ map: pixTex(64, 32, (x, y) => px('entity/chicken/temperate_chicken', x, y)), roughness: .9, alphaTest: .3, side: THREE.DoubleSide }), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32);
+  const open = mat.map, b = joint(g, 0, 5, 0), torso = at(B(6, 8, 6, 0, 9), 0, 3, 0); torso.rotation.x = PI2; b.add(torso);
   const wing = [-1, 1].map(s => { const j = joint(b, s * 3, 6, 0); j.add(at(B(1, 4, 6, 24, 13), s * .5, -2, 0)); return j; });
   const h = joint(b, 0, 4, 4); h.add(at(B(4, 6, 3, 0, 0), 0, 3, .5), at(B(4, 2, 2, 14, 0), 0, 3, 3), at(B(2, 2, 2, 14, 4), 0, 1, 2));
   const legs = [-1, 1].map(s => { const j = joint(g, s * 1.5, 5, 0); j.add(at(B(3, 5, 3, 26, 0), 0, -2.5, 1)); j.userData.foot = 5; return j; });
   const beak = joint(h, 0, 3, 4.4);
-  return { g, h, b, beak, set(x, y, z, ry, { walk = 0, t = 0, ph = t * 11, hx = 0, hy = 0, flap = 0, sit = 0 } = {}) {
+  return { g, h, b, beak, set(x, y, z, ry, { walk = 0, t = 0, ph = t * 11, hx = 0, hy = 0, flap = 0, sit = 0, shut } = {}) {
+    mat.map = wink(t, shut) ? closed : open;
     g.visible = true; const s = Math.sin(ph) * walk; g.position.set(x, y - sit * 4 * PX, z); g.rotation.set(0, ry, 0);
     legs.forEach(l => { l.scale.y = 1 - sit * .8; l.position.y = 5 * PX; }); legs[0].rotation.x = s * .9; legs[1].rotation.x = -s * .9; h.rotation.set(hx, hy, 0); wing.forEach((j, i) => j.rotation.z = (i ? 1 : -1) * flap * (1 + Math.sin(t * 26)) * .8);
     g.updateMatrixWorld(true); return this; } };
@@ -201,10 +211,11 @@ export function lantern(col = '#ffb347') {
 // ---------- more mobs and props, all with the game's own model sizes ----------
 const mobMat = (n, w, h) => { const t = pixTex(w, h, (x, y) => px(n, x, y)); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; return new THREE.MeshStandardMaterial({ map: t, roughness: .9, alphaTest: .3 }); };
 export function creeper() {
-  const g = new THREE.Group(), mat = mobMat('entity/creeper/creeper', 64, 32), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(); g.add(root);
+  const g = new THREE.Group(), mat = mobMat('entity/creeper/creeper', 64, 32), open = mat.map, wink = blinker(), closed = mobEyes('creeper', 64, 32, (x, y) => px('entity/creeper/creeper', x, y)), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(); g.add(root);
   const body = joint(root, 0, 6, 0); body.add(at(B(8, 12, 4, 16, 16), 0, 6, 0)); const head = joint(body, 0, 12, 0); head.rotation.order = 'YXZ'; head.add(at(B(8, 8, 8, 0, 0), 0, 4, 0));
   const legs = [[-2, 4], [2, 4], [-2, -4], [2, -4]].map(([x, z]) => { const j = joint(root, x, 6, z); j.add(at(B(4, 6, 4, 0, 16), 0, -3, 0)); j.userData.foot = 6; return j; });
-  return { g, head, mouth: joint(head, 0, 2.2, 4.6), top: joint(head, 0, 8, 0), set(x, y, z, ry, { t = 0, walk = 0, ph = t * 9, hx = 0, hy = 0, hz = 0, lean = 0, swell = 0, flash = 0, shiver = 0, s = 1 } = {}) {
+  return { g, head, mouth: joint(head, 0, 2.2, 4.6), top: joint(head, 0, 8, 0), set(x, y, z, ry, { t = 0, walk = 0, ph = t * 9, hx = 0, hy = 0, hz = 0, lean = 0, swell = 0, flash = 0, shiver = 0, s = 1, shut } = {}) {
+    mat.map = wink(t, shut) ? closed : open;
     g.visible = true; const k = Math.sin(ph) * walk, q = shiver * Math.sin(t * 70) * .022; g.position.set(x + q, y, z); g.rotation.set(0, ry + q, 0); g.scale.setScalar(s); root.scale.set(1 + swell * .25, 1 + swell * .08, 1 + swell * .25);
     legs.forEach((l, i) => l.rotation.x = (i === 0 || i === 3 ? k : -k) * .8); body.rotation.x = lean; head.rotation.set(hx, hy, hz); mat.emissive.setRGB(flash, flash, flash); mat.emissiveIntensity = 1.2; g.updateMatrixWorld(true); return this; } };
 }
@@ -223,12 +234,12 @@ const CAT = { // height, place along the body (+ is the front), turn round the s
   stand: { body: [12, 10, PI2], head: [9, 9], tail: [9, -8, .9], tip: 1.728, hind: [6, -5, 0], fore: [9.9, 5, 0] }, sit: { body: [16, 5, PI2 / 2], head: [12.3, 8], tail: [1, -6, 1.728], tip: 2.67, hind: [3, -1, -PI2], fore: [7.9, 7, -.157] },
   lie: { body: [8.2, 10, PI2], head: [5.6, 8.9], tail: [3.4, -8, 1.36], tip: 1.6, hind: [3.05, -3, -PI2], fore: [2.05, 5, -PI2] }, paws: { body: [19.06, 5.64, PI2 - .5], head: [15.9, 6.2], tail: [7.8, -8.7, .5], tip: 1.9, hind: [6, -5, 0], fore: [14.8, 2.3, -.95] } }; // sitting, lying down, front paws up on somebody
 export function cat() {
-  const g = new THREE.Group(), mat = mobMat('entity/cat/red', 64, 32), eyesOpen = mat.map, eyesShut = pixTex(64, 32, (x, y) => y === 6 && [5, 6, 8, 9].includes(x) ? [112, 62, 26, 255] : px('entity/cat/red', x, y)), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(), SC = .8; eyesShut.generateMipmaps = false; eyesShut.minFilter = THREE.NearestFilter; g.add(root); root.scale.setScalar(SC); g.userData.mob = 1;
+  const g = new THREE.Group(), mat = mobMat('entity/cat/red', 64, 32), eyesOpen = mat.map, wink = blinker(), eyesShut = mobEyes('cat', 64, 32, (x, y) => px('entity/cat/red', x, y)), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(), SC = .8; g.add(root); root.scale.setScalar(SC); g.userData.mob = 1;
   const body = joint(root, 0, 12, 10); body.add(at(B(4, 16, 6, 20, 0), 0, -11, 5)); body.children[0].userData.sunk = 2.6 * PX; /* a sitting cat dips this far into the ground in the game too */ const head = joint(root, 0, 9, 9); head.rotation.order = 'YXZ'; head.add(at(B(5, 4, 5, 0, 0), 0, 0, .5), at(B(3, 2, 2, 0, 24), 0, -1, 3), at(B(1, 1, 2, 0, 10), 1.5, 2.5, -1), at(B(1, 1, 2, 6, 10), -1.5, 2.5, -1));
   const tail = joint(root, 0, 9, -8); tail.add(at(B(1, 8, 1, 0, 15), 0, -4, -.5)); const tip = joint(root, 0, 4, -14); tip.add(at(B(1, 8, 1, 4, 15), 0, -4, -.5));
   const leg = (s, x, w, h, u, v, z) => { const j = joint(root, s * x, h, 0); j.add(at(B(w, h, w, u, v), 0, -h / 2, z)); j.userData.foot = h; return j; }, hind = [-1, 1].map(s => leg(s, 1.1, 2, 6, 8, 13, -2)), fore = [-1, 1].map(s => leg(s, 1.2, 2, 10, 40, 0, -1));
-  return { g, head, body, set(x, y, z, ry, { t = 0, walk = 0, ph = t * 10, run = 0, hx = 0, hy = 0, arch = 0, up = 0, sit = 0, lie = 0, paws = 0, shut = 0 } = {}) { // shut: eyes closed, asleep or happy
-    mat.map = shut > .5 ? eyesShut : eyesOpen;
+  return { g, head, body, set(x, y, z, ry, { t = 0, walk = 0, ph = t * 10, run = 0, hx = 0, hy = 0, arch = 0, up = 0, sit = 0, lie = 0, paws = 0, shut } = {}) {
+    mat.map = wink(t, shut) ? eyesShut : eyesOpen;
     const w = { sit, lie, paws, stand: Math.max(0, 1 - sit - lie - paws) }, sum = sit + lie + paws + w.stand, mix = (k, i) => ['stand', 'sit', 'lie', 'paws'].reduce((a, n) => a + (i === undefined ? CAT[n][k] : CAT[n][k][i]) * w[n], 0) / sum, put = (j, k) => { j.position.y = mix(k, 0) * PX; j.position.z = mix(k, 1) * PX; j.rotation.x = mix(k, 2); };
     g.visible = true; g.position.set(x, y, z); g.rotation.set(0, ry, 0); put(body, 'body'); put(tail, 'tail'); hind.forEach(j => put(j, 'hind')); fore.forEach(j => put(j, 'fore'));
     head.position.y = mix('head', 0) * PX; head.position.z = mix('head', 1) * PX; head.rotation.set(clamp(hx, -.7, .7), clamp(hy, -1.3, 1.3), 0);
@@ -239,16 +250,16 @@ export function cat() {
 /** Two-block door, hinged on its left edge at the group origin. open 0..1 swings it inwards (towards -z). */
 /** The game's iron golem. crack 0..3 picks the damage texture. Sits, bows, holds things. */
 export function golem() {
-  const g = new THREE.Group(), src = n => n ? 'entity/iron_golem/iron_golem_crackiness_' + n : null, T = [null, 'low', 'medium', 'high'].map(n => { const t = pixTex(128, 128, (x, y) => { const c = n && px(src(n), x, y); return c && c[3] > 40 ? c : px('entity/iron_golem/iron_golem', x, y); }); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; return t; });
+  const g = new THREE.Group(), src = n => n ? 'entity/iron_golem/iron_golem_crackiness_' + n : null, skin = n => (x, y) => { const c = n && px(src(n), x, y); return c && c[3] > 40 ? c : px('entity/iron_golem/iron_golem', x, y); }, wink = blinker(), CL = [null, 'low', 'medium', 'high'].map(n => mobEyes('golem', 128, 128, skin(n))), T = [null, 'low', 'medium', 'high'].map(n => { const t = pixTex(128, 128, skin(n)); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; return t; });
   const mat = new THREE.MeshStandardMaterial({ map: T[0], roughness: .72, metalness: .12, alphaTest: .3 }), B = (w, h, d, u, v, gr = 0) => { const m = mcBox(w, h, d, u, v, mat, 128, 128, gr); m.userData.box ??= [(w / 2 + gr) * PX, (h / 2 + gr) * PX, (d / 2 + gr) * PX]; return m; }, root = new THREE.Group(); g.add(root); g.userData.mob = 1;
   const torso = joint(root, 0, 13, 0); torso.add(at(B(18, 12, 11, 0, 40), 0, 14, .5), at(B(9, 5, 6, 0, 70, .5), 0, 5.5, 0), at(B(8, 4, 5, 0, 71), 0, 1.4, 0));
   const head = joint(torso, 0, 18, 2); head.rotation.order = 'YXZ'; head.add(at(B(8, 10, 8, 0, 0), 0, 7, 1.5), at(B(2, 4, 2, 24, 0), 0, 3, 6.5));
   const arm = (s, v) => { const j = joint(torso, s * 11, 18, 0); j.add(at(B(4, 30, 6, 60, v), 0, -12.5, 0)); return j; }, aR = arm(-1, 21), aL = arm(1, 58), lR = joint(root, -4, 13, 0), lL = joint(root, 5, 13, 0); lR.userData.foot = lL.userData.foot = 13; for (const a of [aL, aR]) a.traverse(o => { o.userData.arm = 1; }); lR.add(at(B(6, 16, 5, 37, 0), -.5, -5, .5)); lL.add(at(B(6, 16, 5, 60, 0), -.5, -5, .5));
   const scarf = new THREE.Group(), sc = [part(10.4, 3.4, 10.4, '#c22b2b'), part(3.6, 11, 1, '#b52626'), part(3.4, 8, 1, '#a82222')]; scarf.add(at(sc[0], 0, 19.6, 3.2), at(sc[1], 3.2, 13.6, 6.9), at(sc[2], -.8, 15, 7)); torso.add(scarf); for (const m of sc) m.userData.soft = 1;
   const wool = tex('red_wool'); sc.forEach(m => { m.material = [0, 0, 0, 0, 0, 0].map(() => new THREE.MeshStandardMaterial({ map: wool, roughness: 1 })); });
-  return { g, head, torso, scarf, hand: { R: joint(aR, 0, -27, 1), L: joint(aL, 0, -27, 1) }, lap: joint(torso, 0, 4, 8), shoulder: joint(torso, 8, 18.2, .5), set(x, y, z, ry, { t = 0, walk = 0, f = 3.4, ph = t * f, hx = 0, hy = 0, hz = 0, bx = 0, aR: a = 0, aL: b = 0, oR = 0, oL = 0, sit = 0, crack = 0, scarf: w = 0, fade = 0 } = {}) {
+  return { g, head, torso, scarf, hand: { R: joint(aR, 0, -27, 1), L: joint(aL, 0, -27, 1) }, lap: joint(torso, 0, 4, 8), shoulder: joint(torso, 8, 18.2, .5), set(x, y, z, ry, { t = 0, walk = 0, f = 3.4, ph = t * f, hx = 0, hy = 0, hz = 0, bx = 0, aR: a = 0, aL: b = 0, oR = 0, oL = 0, sit = 0, crack = 0, scarf: w = 0, fade = 0, shut } = {}) {
     g.visible = true; const k = Math.sin(ph) * walk; g.position.set(x, y, z); g.rotation.set(0, ry, 0); root.position.y = -10.4 * (1 - Math.cos(1.5 * sit)) / (1 - Math.cos(1.5)) * PX + Math.abs(Math.cos(ph)) * walk * .3 * PX; torso.rotation.set(bx, 0, Math.sin(ph) * walk * .025); lL.rotation.x = k * .55 - sit * 1.5; lR.rotation.x = -k * .55 - sit * 1.5;
-    aL.rotation.set(b - k * .28, 0, oL); aR.rotation.set(a + k * .28, 0, -oR); head.rotation.set(hx, hy, hz); mat.map = T[crack]; scarf.visible = !!w; sc.forEach(m => m.material.forEach(q => q.color.setRGB(1 - fade * .25, 1 - fade * .02, 1 - fade * .02).lerp(new THREE.Color('#9a8f88'), fade * .45))); g.updateMatrixWorld(true); settle(g, y); return this; } };
+    aL.rotation.set(b - k * .28, 0, oL); aR.rotation.set(a + k * .28, 0, -oR); head.rotation.set(hx, hy, hz); mat.map = (wink(t, shut) ? CL : T)[crack]; scarf.visible = !!w; sc.forEach(m => m.material.forEach(q => q.color.setRGB(1 - fade * .25, 1 - fade * .02, 1 - fade * .02).lerp(new THREE.Color('#9a8f88'), fade * .45))); g.updateMatrixWorld(true); settle(g, y); return this; } };
 }
 export function door() {
   const g = new THREE.Group(), mk = n => { const m = wood(16, 16, 3, n); m.material.alphaTest = .4; return m; }; g.add(at(mk('oak_door_bottom'), 8, 8, -1.5), at(mk('oak_door_top'), 8, 24, -1.5));
