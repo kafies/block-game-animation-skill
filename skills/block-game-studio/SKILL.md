@@ -7,7 +7,7 @@ description: Makes cinematic vertical short films (MP4) in a Minecraft-like bloc
 
 One story file in, one 1080x1920 60 fps MP4 out. three.js draws every frame in headless Chrome, the sound is mixed in Node, ffmpeg encodes. No AI video model and no game recording.
 
-## 1. Set up: ask two questions first
+## 1. Set up: ask three questions first
 
 Do this once per project, before talking about the story.
 
@@ -28,13 +28,16 @@ node make.mjs doctor
 2. **Who is the hero?**
    - *My own skin* → ask for the PNG file (64x64 or 64x32), or the name it has in the Minecraft launcher. Also ask whether to draw the face as a boy or a girl.
    - *Steve or Alex* → with Minecraft these are the real ones from their game; without it, our own default boy and girl, drawn by `textures/paint.mjs`.
+3. **Which eyes?** Show `docs/media/eyes.jpg` from the repository if you can.
+   - *Custom* → drawn eyes and brows that look around and show feelings.
+   - *Minecraft* → the eyes exactly as they are painted on the skin. They blink; the mouth still moves.
 
 Save the answers, and never guess them:
 
 ```
-node make.mjs setup --textures minecraft|generated --hero steve|alex
-node make.mjs setup --textures minecraft|generated --hero "C:/path/skin.png" --face boy|girl
-node make.mjs setup --textures minecraft|generated --hero "launcher:My skin" --face boy|girl
+node make.mjs setup --textures minecraft|generated --hero steve|alex --eyes custom|minecraft
+node make.mjs setup --textures minecraft|generated --hero "C:/path/skin.png" --face boy|girl --eyes custom|minecraft
+node make.mjs setup --textures minecraft|generated --hero "launcher:My skin" --face boy|girl --eyes custom|minecraft
 ```
 
 They are kept in `studio.json`. Run `setup` again to change them; every story follows. If a skin is refused, pass on the reason it prints.
@@ -54,14 +57,14 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 5. **Storyboard. STOP.** `node make.mjs board <name>` draws numbered pages. Look at every panel yourself and fix weak ones first. Show the pages and ask what to change.
 6. **Short clip of the hardest part.** `node make.mjs clip <name> 4-6` (shot numbers). Motion shows faults that stills hide.
 7. **Render only after the user says so:** `node make.mjs render <name> --approved`. Never pass `--approved` on your own judgement.
-8. **Blender, only if `doctor` found it** (see below): offer it once, as experimental, when the user has seen the clip or the film. Not a third setup question.
+8. **Blender, only if `doctor` found it** (see below): offer it once, as experimental, when the user has seen the clip or the film. Not a setup question.
 9. Look at frames of the finished MP4. You cannot hear it: say so, and ask the user to listen once.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `doctor`, `setup` | what is installed; store the two answers |
+| `doctor`, `setup` | what is installed; store the three answers |
 | `sheet <name> [shot ids] --per 3 --cols 6 --scale .4` | contact sheet |
 | `still <name> 12.5 14` | single moments in full size |
 | `board <name>` | storyboard pages |
@@ -71,7 +74,7 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 | `render <name> --approved` | the film |
 | `blender <name> 4-6` | experimental: those shots ray-traced in Blender, with sound |
 
-Options: `--w --h --fps --jobs`. Everything lands in `out/<name>/`. `CHROME_PATH` picks another browser. Fewer `--jobs` helps a small graphics card.
+Options: `--w --h --fps --jobs`, and `--eyes custom|minecraft` to try the other eyes for one run. Everything lands in `out/<name>/`. `CHROME_PATH` picks another browser. Fewer `--jobs` helps a small graphics card.
 
 ## Blender finish (experimental)
 
@@ -99,6 +102,7 @@ Options: `--pct 75` picture size while rendering, `--samples 32`, `--fps 60`. It
 - **Cast** (`stories/cast.js`): `CAST.hero` is whoever the user chose; `CAST.steve` and `CAST.alex` are always there. `fighter({ ...CAST.hero, weapon: 'iron_sword', cape: '#a5202a', trail: 0 })`. More types: `piglin`, `illager`, `skeleton`. Simple figures: `person({ skin: 'zuri' })` with steve alex ari efe kai makena noor sunny zuri, `golem()`, `creeper()`, `cat()`, `chicken()`.
 - **Poses** are in `MOVE` (`engine/fight.js`); see them all with `sheet fight-lab`. `f.play(q => ({ ...M('guard'), p: [x, z], ry, y }), t)`. Walk: `run(t0, t1, from, to, { human: 1 })`; sprint: `{ k: 1.1 }`.
 - **Faces**: `neutral smile smirk happy joy sad plead worry wary angry grit shout shock pain blink`; blend with `face: ['sad', 'smile', k]`. `f.look(point)` after `play`.
+- **Eyes**: the choice from the setup counts for all characters. For one of them: `fighter({ ...CAST.hero, eyes: 'minecraft' })` or `'custom'`. Minecraft eyes do not look around and have no brows, so show feelings with the mouth, the head and the pose. A skin needs white eye pixels on the front of the head to blink.
 - **Fights** are a `Bout`: keyed poses for each fighter, a list of hits, a `tempo`; `cuts()` takes shots out of it. See `first-light.js`.
 - **Land**: `new Land(S, { H, top })` from a height function, 2 km wide; `plant`, `meadow`, `poppies`, `show('winter')`.
 - **Weather and effects**: `engine/storm.js` rain, fire, lightning; `engine/spray.js` dust, embers, splashes; `engine/crumble.js` collapsing bridges.

@@ -120,8 +120,9 @@ function mcBox(w, h, d, u, v, mat, tw = 64, th = 64, grow = 0) {
 
 // ---------- people: the game's player model (8x8x8 head, 8x12x4 body, 4x12x4 limbs) with 64x64 skins ----------
 const MOODS = ['neutral', 'smile', 'happy', 'sad', 'shock', 'blink'];
-export function faceEdit(mood, get) { // small pixel edits on the 8x8 face; eyes sit at x 1-2 and 5-6 on row 4
+export function faceEdit(mood, get) { // small pixel edits on the 8x8 face; eyes sit at x 1-2 and 5-6 on row 4, on skins with 2x2 eyes also on row 3
   const skin = get(3, 5), dark = shade(skin.slice(0, 3), .42), W = [245, 245, 245], K = [38, 30, 60], o = {}, LIP = [skin[0] * .72, skin[1] * .5, skin[2] * .5], clear = () => set([[2, 6], [3, 6], [4, 6], [5, 6], [2, 7], [3, 7], [4, 7], [5, 7]], skin), set = (l, c) => l.forEach(([x, y]) => o[x + ',' + y] = c), eyes = [[1, 4], [2, 4], [5, 4], [6, 4]];
+  if (['blink', 'happy'].includes(mood) && Math.min(...get(1, 3).slice(0, 3)) > 225) set([[1, 3], [2, 3], [5, 3], [6, 3]], skin);
   if (mood === 'blink') { set(eyes, shade(skin.slice(0, 3), .72)); }
   if (['happy', 'smile', 'sad'].includes(mood)) clear();
   if (mood === 'happy') { set(eyes, dark); set([[2, 5], [5, 5]], shade(skin.slice(0, 3), .8)); set([[2, 6], [3, 6], [4, 6], [5, 6]], LIP); }

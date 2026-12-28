@@ -11,7 +11,7 @@
 ![Node 20+](https://img.shields.io/badge/node-20%2B-339933?logo=node.js&logoColor=white)
 ![Minecraft optional](https://img.shields.io/badge/Minecraft-optional-e8a33d)
 
-[Install](#install) · [What you can make](#what-you-can-make) · [How it works](#how-it-works) · [Options](#two-questions-then-action) · [Blender (experimental)](#experimental-finish-it-in-blender) · [FAQ](#faq)
+[Install](#install) · [What you can make](#what-you-can-make) · [How it works](#how-it-works) · [Options](#three-questions-then-action) · [Blender (experimental)](#experimental-finish-it-in-blender) · [FAQ](#faq)
 
 </div>
 
@@ -71,9 +71,9 @@ Click a film to open its clip. The clips are silent; films you render have sound
 
 All four are in this repository as plain story files, ready to change.
 
-## Two questions, then action
+## Three questions, then action
 
-The skill asks two things before it starts:
+The skill asks three things before it starts:
 
 ### 1. Do you have Minecraft?
 
@@ -99,7 +99,18 @@ The skill asks two things before it starts:
 
 *The default boy, the default girl, and a skin loaded from a PNG.*
 
-Give it any 64x64 skin and the character gets living eyes, brows and a mouth in the skin's own colours. Or take the defaults: with Minecraft these are the real Steve and Alex from your game, without it a boy and a girl drawn for this project.
+Give it any 64x64 skin and the character gets a living face in the skin's own colours. Or take the defaults: with Minecraft these are the real Steve and Alex from your game, without it a boy and a girl drawn for this project.
+
+### 3. Which eyes?
+
+<img src="docs/media/eyes.jpg" alt="The default girl and boy, each with custom eyes on the left and Minecraft eyes on the right" width="820">
+
+*Left of each pair: custom eyes. Right: Minecraft eyes.*
+
+- **Custom**: drawn eyes and brows that look around and show feelings.
+- **Minecraft**: the eyes exactly as they are painted on the skin. They blink, and the mouth still moves.
+
+You can mix them, and try the other kind at any time with `--eyes minecraft` or `--eyes custom`.
 
 ## How it works
 
@@ -134,7 +145,7 @@ Run them in the skill folder. Your agent does this for you.
 | Command | Result |
 |---|---|
 | `node make.mjs doctor` | what is installed |
-| `node make.mjs setup --textures generated --hero alex` | your two answers |
+| `node make.mjs setup --textures generated --hero alex --eyes custom` | your three answers |
 | `node make.mjs sheet first-light --per 3` | contact sheet |
 | `node make.mjs board first-light` | storyboard pages |
 | `node make.mjs clip first-light 4-6` | a few shots, with sound |

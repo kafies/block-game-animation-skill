@@ -70,7 +70,14 @@ const GLSL = `varying vec2 vF; uniform vec2 gz; uniform vec4 L, B, M, K; uniform
   #endif`;
 const MAIN = `vec4 o = vec4(0.); eEm = vec3(0.); vec2 h = (GRID == 1 ? vec2(1.) : DEAD == 1 ? vec2(1.06, .84) : FLAT == 1 ? vec2(1.08, .94) : vec2(1.1, .88)) * G.z;
   #if FACE == 0
+  #if PIX == 0 // Minecraft eyes stay as they are painted on the skin (eyes-minecraft.js)
   if (G2.z < .5) eye(-1., h, o); eye(1., h, o);
+  #else // painted eyes: PE is the middle, line height and half width of the right one and the bend of the closed line, PF its lower edge, its upper edge and the upper edge with the painted lashes
+  if (PE.z > .1) for (int i = 0; i < 2; i++) { vec2 e = vec2(vF.x * (i == 0 ? -1. : 1.) - PE.x, vF.y - PE.y); float r = abs(e.x) - PE.z - .04, shut = step(.62, L.x), half_ = step(.4, L.x) * step(1.5, PF.y - PF.x);
+    float g = aa(max(r, max(PF.x - .04 - vF.y, vF.y - PF.y - .04))) * G2.y; put(o, vec3(1.), g); eEm += g * vec3(.75, .86, 1.05);
+    float lid = step(max(r, max(mix(PF.x + 1., PF.x - .04, shut) - vF.y, vF.y - mix(PF.y, PF.z, shut) - .04)), 0.) * max(shut, half_); put(o, sC, lid); eEm *= 1. - lid;
+    float u = clamp(e.x / PE.z, -1.25, 1.25); put(o, cC, shut * bx(e - vec2(0., .34 * PE.w * (1. - u * u) - L.z * u * .8), vec2(PE.z * 1.02, .13))); } // closed: one thin curved lash line, soft brown rather than black
+  #endif
   { vec4 keep = o; vec2 m = vec2(vF.x, vF.y - K.y); if (DEAD == 1 && M.y > .8) { float c = cos(M.w), d = sin(M.w); m = vec2(m.x * c + m.y * d, m.y * c - m.x * d); } /* an open mouth may sit at a slant: M.w is its angle */ float hw = M.x * .5 * K.z, u = clamp(m.x / hw, -1.15, 1.15), op = smoothstep(.45, .8, M.y), ed = sqrt(max(0., 1. - u * u)); float y0 = (M.z * (u * u - .45) + M.w * .3 * u) * K.z * mix(1., .55, op), D = (M.y - .36) * 1.25 * K.z * op * mix(ed, pow(ed, .5), .5), y1 = y0 + D * .3, y2 = y0 - D * .7;
     float in_ = aa(max(abs(m.x) - hw, max(m.y - y1, y2 - m.y))) * step(.02, op); vec3 c = mix(vec3(.2, .012, .015), vec3(.72, .1, .06), aa(length((m - vec2(0., y0 - (M.y - .36) * .95 * K.z)) / vec2(hw * .8, (M.y - .36) * .62 * K.z + .01)) - 1.) * (1. - B.w));
     float tf = abs(abs(u) - .58), fang = aa(max(tf * hw - .13 * K.z + (y1 - m.y) * .55, y1 - m.y - .26 * K.z)); c = mix(c, vec3(.93), fang * G2.x); c = mix(c, mix(vec3(.86, .85, .84), vec3(.25, .12, .12), max(aa(abs(m.y - (y1 + y2) * .5) - .035), .6 * aa(abs(fract(u * 2.5) - .5) * hw / 2.5 - .02))), B.w); put(o, c, in_);
@@ -80,6 +87,7 @@ const MAIN = `vec4 o = vec4(0.); eEm = vec3(0.); vec2 h = (GRID == 1 ? vec2(1.) 
       vec3 q = mix(vec3(.16, .012, .015), vec3(.62, .1, .07), aa(max(a - hw * .6, m.y + hh * .75)) * (1. - B.w)); q = mix(q, vec3(.9), aa(max(a - hw * .82, hh * .45 - m.y - hh * .3)) * step(.9, M.y) * (1. - B.w)); q = mix(q, mix(vec3(.88), vec3(.25, .12, .12), aa(abs(m.y + hh * .3) - .035)), B.w);
       put(o, ink * .6, max(line, rim)); o.rgb = mix(o.rgb, q, box); }
     #else
+    float ln = max(brush(m.x, m.y - y1, -hw, hw, .095 * mix(1., .8, op), .5), brush(m.x, m.y - y2, -hw, hw, .095 * mix(1., .8, op), .5));
     #if DEAD == 1 // thin ink: a small wave, or a smile that is broken in the middle; an open mouth is red, with a big tongue and no outline
     { o = keep; float st = step(.02, op), a = abs(m.x); float cy = mix(M.z * (u * u - .45) + M.w * .3 * u, .075 * cos(u * 4.9), G2.x * (1. - st)); float gap = 1. - (1. - G2.x) * step(.15, M.z) * aa(abs(u + .02) - .14);
       put(o, ink * .5, brush(m.x, m.y - cy, -hw, hw, .052, .5) * (1. - st) * (1. - B.w) * gap);
@@ -91,7 +99,11 @@ const MAIN = `vec4 o = vec4(0.); eEm = vec3(0.); vec2 h = (GRID == 1 ? vec2(1.) 
       q = mix(q, vec3(.95), G2.x * step(1.2, M.x) * aa(max(abs(a - hw * .7) - .06, hh * .34 - m.y))); q = mix(q, mix(vec3(.9), vec3(.25, .12, .12), .3 * aa(abs(fract(u * 1.5) - .5) * hw / 1.5 - .014)), B.w); /* ONE row of teeth: a line across the middle reads as two rows stacked */ put(o, ink * .6, aa((pow(abs(m.x) / (hw + .035), 2.8) + pow(abs(m.y / (hh + .035) * (m.y > 0. ? 1.75 : 1.)), 2.) - 1.) * hh * .4) * st); put(o, q, inn); } }
     #endif
     #if DEAD == 0
-    float ln = max(brush(m.x, m.y - y1, -hw, hw, .095 * mix(1., .8, op), .5), brush(m.x, m.y - y2, -hw, hw, .095 * mix(1., .8, op), .5)); put(o, ink * .6, ln);
+    put(o, ink * .6, ln);
+    #if MALE == 0 // in pain (teeth, corners down) all the girls have the same pale arch
+    { float hurt = smoothstep(.35, .85, B.w) * smoothstep(.45, .6, M.y) * step(M.z, 0.), hh = ((M.y - .36) * .62 + .001) * K.z, y = m.y - 1.15 * min(M.z, 0.) * (min(u * u, 1.2) - .4) * K.z, up = y > 0. ? 1.75 : 1.; vec4 arch = keep;
+      put(arch, ink * .6, aa((pow(abs(m.x) / (hw + .035), 2.8) + pow(abs(y / (hh + .035) * up), 2.) - 1.) * hh * .4)); put(arch, mix(vec3(.9), vec3(.25, .12, .12), .3 * aa(abs(fract(u * 1.5) - .5) * hw / 1.5 - .014)), aa((pow(abs(m.x) / hw, 2.8) + pow(abs(y / hh * up), 2.) - 1.) * hh * .4)); o = mix(o, arch, hurt); }
+    #endif
     #endif
     #endif
   }
@@ -101,19 +113,19 @@ const MAIN = `vec4 o = vec4(0.); eEm = vec3(0.); vec2 h = (GRID == 1 ? vec2(1.) 
   #endif
   if (o.a < .004) discard; diffuseColor.rgb *= o.rgb; diffuseColor.a = o.a;`;
 
-export function makeEyes(head, { iris, skin, hair, lips, id = 0, big = 1, kid = 0, lash = 0, one = 0, flat = 0, male = 0, front = .5, grid = null, tones, cute = 0, soft = 0, wing = 0, dead = 0 }) {
+export function makeEyes(head, { iris, skin, hair, lips, id = 0, big = 1, kid = 0, lash = 0, one = 0, flat = 0, male = 0, front = .5, grid = null, tones, cute = 0, soft = 0, wing = 0, dead = 0, pix = 0 }) {
   const col = c => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace), I = col(iris), hs = {}; I.getHSL(hs); I.setHSL(hs.h, Math.min(.7, hs.s), clamp(hs.l * 1.2, .09, .2));
-  const v4 = () => ({ value: new THREE.Vector4() }), U = { gz: { value: new THREE.Vector2() }, L: v4(), B: v4(), M: v4(), K: v4(), G: v4(), G2: v4(), iC: { value: I }, sC: { value: col(skin) }, ink: { value: col(hair).multiplyScalar(.035) }, lp: { value: lips ? col(lips) : col(skin).multiply(new THREE.Color(.5, .2, .19)) } };
+  const v4 = () => ({ value: new THREE.Vector4() }), U = { gz: { value: new THREE.Vector2() }, L: v4(), B: v4(), M: v4(), K: v4(), G: v4(), G2: v4(), PE: v4(), PF: v4(), cC: { value: col(skin).multiply(new THREE.Color(.07, .038, .04)) },  iC: { value: I }, sC: { value: col(skin) }, ink: { value: col(hair).multiplyScalar(.035) }, lp: { value: lips ? col(lips) : col(skin).multiply(new THREE.Color(.5, .2, .19)) } };
   U.bC = { value: col(hair) }; if (cute) U.ink.value = col(hair).multiplyScalar(.1);
   U.pC = { value: tones?.[2] ? col(tones[2]) : new THREE.Color(.003, .003, .003) }; U.gT = { value: col(tones?.[0] || iris) }; U.gB = { value: col(tones?.[1] || iris) }; U.gI = { value: col(grid?.iris || iris) }; U.gS = { value: col(grid?.shade || iris) }; if (grid) U.ink.value = col(grid.lash).multiplyScalar(.3); // grid: { iris, shade, lash } read from the skin
   U.G.value.set(...(grid ? [2, 2] : dead ? [1.97, 2.32] : flat ? [1.98, 2.8] : kid ? [2.08, 3.05] : [2, 3.3]), kid ? 1.16 : Math.max(1, big * .98), lash ? 1 : .8);
-  const layer = (n, z) => { const m = new THREE.MeshStandardMaterial({ roughness: .75, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); m.defines = { ...m.defines, FACE: n, FLAT: flat || male ? 1 : 0, MALE: male ? 1 : 0, CUTE: cute ? 1 : 0, WING: wing ? 1 : 0, DEAD: dead ? 1 : 0, GRID: grid ? 1 : 0 }; m.customProgramCacheKey = () => 'face' + n + (dead ? 'dead' : wing ? 'wing' : cute ? 'cute' : grid ? 'grid' : male ? 'male' : flat ? 'flat' : '');
-    m.onBeforeCompile = q => { Object.assign(q.uniforms, U); q.vertexShader = 'varying vec2 vF;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvF = position.xy / ${PX.toFixed(6)} + vec2(0., 4.);`); q.fragmentShader = GLSL.replace('vec3 iC,', 'vec4 G2; uniform vec3 bC, lp, gI, gS, gT, gB, pC, iC,') + '\n' + q.fragmentShader.replace('#include <map_fragment>', MAIN).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += eEm;'); };
+  const layer = (n, z) => { const m = new THREE.MeshStandardMaterial({ roughness: .75, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); m.defines = { ...m.defines, FACE: n, FLAT: flat || male ? 1 : 0, MALE: male ? 1 : 0, CUTE: cute ? 1 : 0, WING: wing ? 1 : 0, DEAD: dead ? 1 : 0, GRID: grid ? 1 : 0, PIX: pix ? 1 : 0 }; m.customProgramCacheKey = () => 'face' + n + (pix ? 'pix' : '') + (dead ? 'dead' : wing ? 'wing' : cute ? 'cute' : grid ? 'grid' : male ? 'male' : flat ? 'flat' : '');
+    m.onBeforeCompile = q => { Object.assign(q.uniforms, U); q.vertexShader = 'varying vec2 vF;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvF = position.xy / ${PX.toFixed(6)} + vec2(0., 4.);`); q.fragmentShader = GLSL.replace('vec3 iC,', 'vec4 G2, PE, PF; uniform vec3 cC, bC, lp, gI, gS, gT, gB, pC, iC,') + '\n' + q.fragmentShader.replace('#include <map_fragment>', MAIN).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += eEm;'); };
     const e = new THREE.Mesh(new THREE.PlaneGeometry((n ? dead ? 10 : 9 : 8) * PX, 8 * PX), m); e.position.set(0, 4 * PX, (4 + z) * PX); e.receiveShadow = true; e.userData.face = 1; e.renderOrder = n + 1; head.add(e); return e; };
   const f0 = layer(0, .03), f1 = layer(1, dead ? dead < 1 ? dead : .6 : front + .12);
   const wander = t => { const q = t / 1.25 + id * .37, n = Math.floor(q), k = ss(0, .06, q - n), at = i => [(H(i + id * 9) - .5) * .9, (H(i * 1.7 + id * 5) - .5) * .4]; const a = at(n - 1), b = at(n); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; };
   const blink = t => { const P = 3.3 + H(id + 3) * .9, n = Math.floor(t / P + id * .31), u = (t / P + id * .31 - n) * P - H(n + id) * 1.4; return u > 0 && u < .19 ? Math.sin(Math.PI * u / .19) ** .6 : 0; };
-  return { /** the coloured part shines violet by itself */ shine: 0, /** 0..1: eyes without pupils that shine white */ glow: 0, haunt(k) { this.glow = k; U.G2.value.y = k; }, mats: [f0.material, f0.material, f1.material], tint() {}, show: v => { f0.visible = f1.visible = v; },
+  return { /** the coloured part shines violet by itself */ shine: 0, /** 0..1: eyes without pupils that shine white */ glow: 0, haunt(k) { this.glow = k; U.G2.value.y = k; }, mats: [f0.material, f0.material, f1.material], tint() {}, /** where Minecraft eyes are painted */ line: U.PE.value, box: U.PF.value, show: v => { f0.visible = v; f1.visible = v && !pix; },
     /** L: numbers from LOOKS; gz: [x, y] in -1..1, or null to look around on its own. */
     set(L, t, gz) { if (wing) L = { ...L, lid: L.lid > .8 ? L.lid : Math.min(.6, L.lid + .13), sl: L.sl - .07, sm: L.sm + (L.mc >= 0 && L.mh < .5 ? .22 : 0) }; /* heavy lids, corners up, half a smirk */ const g = gz || wander(t), bl = L.still ? 0 : blink(t), lid = Math.max(grid || cute ? clamp((L.lid - .16) / .84) : L.lid, bl); U.L.value.set(clamp(lid + Math.max(0, -g[1]) * .14 * (1 - lid), dead ? -.2 : 0, 1), L.low, L.sl, L.ir); U.B.value.set(L.by - bl * .08 + g[1] * .08, L.br, L.sh, L.gr); U.M.value.set(L.mw, L.mh, L.mc, L.sm); U.K.value.set(dead ? L.wk || 0 : L.lid > .8 ? L.cu : -.4, kid ? 1.02 : grid ? .74 : dead ? .74 : flat ? 1.08 : 1.38, kid ? .85 : grid ? .7 : 1, lash); U.G2.value.set(dead ? Math.max(L.wv || 0, L.mh > .5 ? L.fg : 0) : L.fg * (cute || soft ? 0 : kid ? .6 : 1), this.glow || 0, one, this.shine || 0); U.gz.value.set(clamp(g[0], -1, 1), clamp(g[1], -1, 1)); },
     /** Turn the eyes to a point in the world; call after the head is posed. */

@@ -115,7 +115,11 @@ def skin(m, d, name):
 FACES = []
 def face(m, d):
     g = G(m); uv = g.n('ShaderNodeTexCoord').outputs['UV']; a = g.n('ShaderNodeTexImage', {0: uv}, interpolation='Linear', extension='EXTEND'); b = g.n('ShaderNodeTexImage', {0: uv}, interpolation='Linear', extension='EXTEND'); FACES.append((a, b, dict(zip(d['fr'], d['files']))))
-    p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(1., a.outputs[0], g.n('ShaderNodeObjectInfo').outputs['Color'], 'MULTIPLY'), 'Roughness': .45, 'Specular IOR Level': .35, 'Emission Color': b.outputs[0], 'Emission Strength': 1.5 * float(opt('eyes', 1.6 if STORM else .5))}).outputs[0]
+    c, more = g.mix(1., a.outputs[0], g.n('ShaderNodeObjectInfo').outputs['Color'], 'MULTIPLY'), {'Roughness': .45, 'Specular IOR Level': .35}
+    if d.get('lids'):  # closed lids are skin: the same grain and blotches as the head
+        ob = g.n('ShaderNodeTexCoord').outputs['Object']; weave, blot = g.noise(ob, 70., 3., .7), g.noise(ob, 8., 4., .6); c = g.mix(.3, c, g.mix(1., c, g.mix(blot, (.62, .58, .58, 1), (1.15, 1.12, 1.1, 1)), 'MULTIPLY'))
+        more = {'Roughness': g.m('ADD', .6, g.m('MULTIPLY', blot, .3)), 'Specular IOR Level': .3, 'Normal': g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .008, 'Height': weave}).outputs[0]}
+    p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, **more, 'Emission Color': b.outputs[0], 'Emission Strength': 1.5 * float(opt('eyes', 1.6 if STORM else .5))}).outputs[0]
     finish(g, g.n('ShaderNodeMixShader', {0: a.outputs[1], 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: p}).outputs[0] if d['drawn'] else p)
 def plain(m, d, weapon=False):
     g = G(m); oi = g.n('ShaderNodeObjectInfo'); base = oi.outputs['Color']; ob = g.n('ShaderNodeTexCoord').outputs['Object']
