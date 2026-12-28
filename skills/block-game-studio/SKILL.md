@@ -31,13 +31,14 @@ node make.mjs doctor
 3. **Which eyes?** Show `docs/media/eyes.jpg` from the repository if you can.
    - *Custom* → drawn eyes and brows that look around and show feelings.
    - *Minecraft* → the eyes exactly as they are painted on the skin. They blink; the mouth still moves.
+   - Ask in the same question about the **expressions** (`docs/media/expressions.jpg`): *custom* is a drawn mouth and brows, best for emotional close-ups; *Minecraft* changes a few pixels of the skin's face, good for light, quick, funny stories.
 
 Save the answers, and never guess them:
 
 ```
-node make.mjs setup --textures minecraft|generated --hero steve|alex --eyes custom|minecraft
-node make.mjs setup --textures minecraft|generated --hero "C:/path/skin.png" --face boy|girl --eyes custom|minecraft
-node make.mjs setup --textures minecraft|generated --hero "launcher:My skin" --face boy|girl --eyes custom|minecraft
+node make.mjs setup --textures minecraft|generated --hero steve|alex --eyes custom|minecraft --expressions custom|minecraft
+node make.mjs setup --textures minecraft|generated --hero "C:/path/skin.png" --face boy|girl --eyes custom|minecraft --expressions custom|minecraft
+node make.mjs setup --textures minecraft|generated --hero "launcher:My skin" --face boy|girl --eyes custom|minecraft --expressions custom|minecraft
 ```
 
 They are kept in `studio.json`. Run `setup` again to change them; every story follows. If a skin is refused, pass on the reason it prints.
@@ -74,7 +75,7 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 | `render <name> --approved` | the film |
 | `blender <name> 4-6` | experimental: those shots ray-traced in Blender, with sound |
 
-Options: `--w --h --fps --jobs`, and `--eyes custom|minecraft` to try the other eyes for one run. Everything lands in `out/<name>/`. `CHROME_PATH` picks another browser. Fewer `--jobs` helps a small graphics card.
+Options: `--w --h --fps --jobs`, and `--eyes custom|minecraft` and `--expressions custom|minecraft` to try the other faces for one run. Everything lands in `out/<name>/`. `CHROME_PATH` picks another browser. Fewer `--jobs` helps a small graphics card.
 
 ## Blender finish (experimental)
 
@@ -103,6 +104,7 @@ Options: `--pct 75` picture size while rendering, `--samples 32`, `--fps 60`. It
 - **Poses** are in `MOVE` (`engine/fight.js`); see them all with `sheet fight-lab`. `f.play(q => ({ ...M('guard'), p: [x, z], ry, y }), t)`. Walk: `run(t0, t1, from, to, { human: 1 })`; sprint: `{ k: 1.1 }`.
 - **Faces**: `neutral smile smirk happy joy sad plead worry wary angry grit shout shock pain blink`; blend with `face: ['sad', 'smile', k]`. `f.look(point)` after `play`.
 - **Eyes**: the choice from the setup counts for all characters. For one of them: `fighter({ ...CAST.hero, eyes: 'minecraft' })` or `'custom'`. Minecraft eyes do not look around and have no brows, so show feelings with the mouth, the head and the pose. A skin needs white eye pixels on the front of the head to blink.
+- **Expressions**: `expressions: 'minecraft'` or `'custom'` on one `fighter`, in any mix with the eyes. The same `face` looks work for both. Pain and closed eyes are always drawn.
 - **Fights** are a `Bout`: keyed poses for each fighter, a list of hits, a `tempo`; `cuts()` takes shots out of it. See `first-light.js`.
 - **Land**: `new Land(S, { H, top })` from a height function, 2 km wide; `plant`, `meadow`, `poppies`, `show('winter')`.
 - **Weather and effects**: `engine/storm.js` rain, fire, lightning; `engine/spray.js` dust, embers, splashes; `engine/crumble.js` collapsing bridges.

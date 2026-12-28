@@ -110,7 +110,16 @@ Give it any 64x64 skin and the character gets a living face in the skin's own co
 - **Custom**: drawn eyes and brows that look around and show feelings.
 - **Minecraft**: the eyes exactly as they are painted on the skin. They blink, and the mouth still moves.
 
-You can mix them, and try the other kind at any time with `--eyes minecraft` or `--eyes custom`.
+The expressions are a choice of their own:
+
+<img src="docs/media/expressions.jpg" alt="The default girl neutral, happy, sad and shocked: drawn expressions in the top row, Minecraft expressions below" width="820">
+
+*Neutral, happy, sad, shocked. Top: custom expressions. Bottom: Minecraft expressions.*
+
+- **Custom**: a drawn mouth and brows, best for emotional close-ups.
+- **Minecraft**: a few pixels of the face change, good for light and funny stories.
+
+You can mix everything, even per character, and try the other kind at any time with `--eyes` and `--expressions` (`custom` or `minecraft`).
 
 ## How it works
 
@@ -145,7 +154,7 @@ Run them in the skill folder. Your agent does this for you.
 | Command | Result |
 |---|---|
 | `node make.mjs doctor` | what is installed |
-| `node make.mjs setup --textures generated --hero alex --eyes custom` | your three answers |
+| `node make.mjs setup --textures generated --hero alex --eyes custom --expressions custom` | your three answers |
 | `node make.mjs sheet first-light --per 3` | contact sheet |
 | `node make.mjs board first-light` | storyboard pages |
 | `node make.mjs clip first-light 4-6` | a few shots, with sound |
