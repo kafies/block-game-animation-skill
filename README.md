@@ -17,7 +17,7 @@
 
 An agent skill that writes, storyboards, animates, scores and renders vertical short films. Every frame is drawn by code: no AI video model, no game recording, no editing program. Have Blender? It can ray-trace the same film (experimental).
 
-**Two modes.** *Full* makes every shot by hand and looks best. [*Lite*](#lite-mode) makes a film for about 2.5 to 3 times fewer tokens.
+**Two modes.** *Full* makes every shot by hand and looks best. [*Lite*](#lite-mode) saves about 60 to 70% of the tokens.
 
 **You don't need Minecraft.** Everything you see above was made with textures, characters and sounds that this repository generates itself. If you do own the game, the films can use your real textures, songs and skin instead.
 
@@ -136,6 +136,10 @@ You choose for each film. Not sure? Start with lite, and go full when a story de
 
 ## Lite mode
 
+**Lite mode saves tokens: about 60 to 70% of what the same film costs in full mode.** Tokens are what your agent reads and writes, so a film uses up less of your plan or budget. In our tests a 45 to 50 second film took 153,000 to 248,000 tokens instead of 482,000 to 635,000 ([all numbers](#what-lite-mode-saves)).
+
+It does not save render time: your computer draws the film the same way. What you give up is finer acting, richer scenes and polished fights ([limits](#limits)).
+
 Say "use lite mode" when you ask for a film. These three were made that way:
 
 | [The Chicken Who Wanted the Moon](skills/block-game-studio/stories/moon-chicken.js) | [The Cat Who Waited](skills/block-game-studio/stories/the-cat-who-waited.js) | [The Knight on the Hill](skills/block-game-studio/stories/the-knight-on-the-hill.js) |
@@ -149,21 +153,21 @@ Say "use lite mode" when you ask for a film. These three were made that way:
 
 *"The Knight on the Hill", written twice from the same brief. Top: full. Bottom: lite.*
 
-### What it saves
+### What lite mode saves
 
 Each film was made twice from the same written brief, by two fresh agents that did not know the story (Claude Opus 5.6).
 
-| Film | Full | Lite | Saving |
+| Film | Tokens in full mode | Tokens in lite mode | Saved |
 |---|---:|---:|---:|
-| The Cat Who Waited, quiet, 45 s | 482,000 | 153,000 | 3.2 times fewer |
-| A Light for the Creeper, quiet | 507,000 | 206,000 | 2.5 times fewer |
-| The Knight on the Hill, 17 s sword fight | 635,000 | 248,000 | 2.6 times fewer |
+| The Cat Who Waited, quiet, 45 s | 482,000 | 153,000 | **329,000 tokens (68%)** |
+| A Light for the Creeper, quiet | 507,000 | 206,000 | **301,000 tokens (59%)** |
+| The Knight on the Hill, 17 s sword fight | 635,000 | 248,000 | **387,000 tokens (61%)** |
 
 <details>
 <summary><b>How this was counted</b></summary>
 
 - Counted is everything the agent read for the first time plus everything it wrote, from the first message to the first finished video. Changes you ask for afterwards come on top.
-- Agents also read their earlier conversation again at every step, from a cache and at a lower price. That is not in the table. With it, the saving was 1.6 to 2.8 times.
+- Agents also read their earlier conversation again at every step, from a cache and at a lower price. That is not in the table. With it, lite mode saved 39 to 64%.
 - Both were tested as skills of their own: full with a larger sister version of this skill, lite without the main guide. Here a lite agent sees the main guide first, which adds about 4,000 tokens.
 - It is one try per film and mode. Take it as a rough size, not a promise.
 - Rendering and running the checks happen on your computer and cost no tokens. Only pictures and results the agent looks at do.

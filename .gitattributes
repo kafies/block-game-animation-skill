@@ -3,7 +3,3 @@
 *.mp4 binary
 *.jpg binary
 *.png binary
-skills/block-game-studio/engine/** linguist-detectable=false
-skills/block-game-studio/stories/** linguist-detectable=false
-skills/block-game-studio/textures/** linguist-detectable=false
-skills/block-game-studio/audio/** linguist-detectable=false

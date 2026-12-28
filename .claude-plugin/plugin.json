@@ -1,6 +1,6 @@
 {
   "name": "block-game-studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cinematic vertical films in a block world, drawn entirely by code: story, storyboard, fights, sound and render. Works with or without Minecraft installed.",
   "author": { "name": "kafies" },
   "repository": "https://github.com/kafies/block-game-studio-skills",
