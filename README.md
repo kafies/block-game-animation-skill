@@ -69,7 +69,7 @@ Click a film to open its clip. The clips are silent; films you render have sound
 |:---:|:---:|:---:|:---:|
 | <a href="docs/media/first-light.mp4"><img src="docs/media/first-light.gif" alt="A traveller duels a skeleton knight on a hill at sunrise" width="200"></a> | <a href="docs/media/last-bridge.mp4"><img src="docs/media/last-bridge.gif" alt="Two fighters trade blows on a burning bridge in the rain" width="200"></a> | <a href="docs/media/poppy.mp4"><img src="docs/media/poppy.gif" alt="An iron golem sits beside a grave while the seasons pass" width="200"></a> | <a href="docs/media/creeper.mp4"><img src="docs/media/creeper.gif" alt="A creeper brings a flower to a frightened girl's door" width="200"></a> |
 | The starter story, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a turn, 2:14 |
-| Copy this one first | Rain, fire, collapse | Seasons, wide valleys | House, props, quick cuts |
+| Easiest one to start from | Rain, fire, collapse | Seasons, wide valleys | House, props, quick cuts |
 
 All four are made in full mode and are in this repository as plain story files, ready to change. [Three lite films](#lite-mode) are further down.
 
