@@ -42,15 +42,19 @@ function oldNames(n) {
 /** What an older game does not have yet: the closest thing it does have, or an empty picture for small extras such as a flower. */
 const NEAREST = { 'block/deepslate': 'block/cobblestone', 'block/deepslate_tiles': 'block/stone_bricks', 'block/deepslate_bricks': 'block/stone_bricks', 'block/cracked_deepslate_bricks': 'block/cracked_stone_bricks', 'block/cracked_deepslate_tiles': 'block/cracked_stone_bricks', 'block/cobbled_deepslate': 'block/cobblestone', 'block/polished_deepslate': 'block/stone', 'block/blackstone': 'block/coal_block', 'block/calcite': 'block/quartz_block_side', 'block/copper_block': 'block/orange_terracotta', 'block/lantern': 'block/glowstone', 'block/soul_lantern': 'block/glowstone', 'block/soul_torch': 'block/torch', 'block/soul_fire_0': 'block/fire_0', 'block/soul_soil': 'block/soul_sand', 'block/dirt_path_top': 'block/coarse_dirt', 'block/dirt_path_side': 'block/dirt', 'item/crossbow': 'item/bow', 'item/trident': 'item/iron_sword', 'item/mace': 'item/iron_axe', 'entity/equipment/humanoid/netherite': 'models/armor/diamond_layer_1', 'entity/equipment/humanoid_leggings/netherite': 'models/armor/diamond_layer_2', 'entity/illager/vindicator': 'entity/villager/villager' };
 const EXTRA = /^block\/(cornflower|lily_of_the_valley|wither_rose|torchflower|pink_petals|wildflowers|leaf_litter|firefly_bush|bush|sweet_berry_bush.*|.*_roots|.*_sprouts|.*azalea.*)$|^item\/(lantern|soul_lantern|bell|campfire|spyglass|goat_horn|amethyst_shard|honey_bottle|sweet_berries|glow_berries|music_disc_\w+)$|^entity\/iron_golem\/iron_golem_crackiness_/;
+/** What stands in for a name on an older game: another name, '' for left out, undefined if we do not know it. */
+function standIn(n) {
+  let m; if (own(NEAREST, n)) return NEAREST[n]; if (EXTRA.test(n)) return '';
+  if (m = n.match(/^item\/netherite_(\w+)$/)) return 'item/diamond_' + m[1];
+  if (m = n.match(/^block\/(\w+)_concrete$/)) return `block/${m[1]}_wool`;
+  if (n === 'block/cherry_leaves') return 'block/oak_leaves';
+  if (m = n.match(/^block\/(?:cherry|mangrove|crimson|warped|pale_oak|bamboo)_(planks|log|log_top|door_top|door_bottom|leaves|sapling)$/)) return 'block/spruce_' + m[1];
+  if (m = n.match(/^entity\/player\/wide\/(\w+)$/)) return 'entity/player/wide/' + (/^(ari|makena|noor|zuri)$/.test(m[1]) ? 'alex' : 'steve'); // the other seven people came with 1.19.3
+}
 function nearest(n, find) {
-  let m; if (own(NEAREST, n)) return find(NEAREST[n]);
-  if (EXTRA.test(n)) return encode(/crackiness/.test(n) ? blank(128, 128) : blank(16, 16));
-  if (m = n.match(/^item\/netherite_(\w+)$/)) return find('item/diamond_' + m[1]);
-  if (m = n.match(/^block\/(\w+)_concrete$/)) return find(`block/${m[1]}_wool`);
-  if (n === 'block/cherry_leaves') { const b = find('block/oak_leaves'); if (!b) return null; const p = decode(b); for (let i = 0; i < p.data.length; i += 4) for (const [k, c] of [255, 190, 222].entries()) p.data[i + k] = Math.min(255, p.data[i + k] * 1.6) * c / 255; return encode(p); } // leaves are grey in the game's files
-  if (m = n.match(/^block\/(?:cherry|mangrove|crimson|warped|pale_oak|bamboo)_(planks|log|log_top|door_top|door_bottom|leaves|sapling)$/)) return find('block/spruce_' + m[1]);
-  if (m = n.match(/^entity\/player\/wide\/(\w+)$/)) return find('entity/player/wide/' + (/^(ari|makena|noor|zuri)$/.test(m[1]) ? 'alex' : 'steve')); // the other seven people came with 1.19.3
-  return null;
+  const to = standIn(n); if (to === undefined) return null; if (!to) return encode(/crackiness/.test(n) ? blank(128, 128) : blank(16, 16));
+  const b = find(to); if (!b || n !== 'block/cherry_leaves') return b;
+  const p = decode(b); for (let i = 0; i < p.data.length; i += 4) for (const [k, c] of [255, 190, 222].entries()) p.data[i + k] = Math.min(255, p.data[i + k] * 1.6) * c / 255; return encode(p); // leaves are grey in the game's files
 }
 /** Pieces of the big sheets that were cut up later: the note among the particles, the hearts among the icons. */
 const PIECES = { 'particle/note': ['particle/particles', 0, 32, 8, 8, 128], 'gui/sprites/hud/heart/container': ['gui/icons', 16, 0, 9, 9, 256], 'gui/sprites/hud/heart/full': ['gui/icons', 52, 0, 9, 9, 256], 'gui/sprites/hud/heart/half': ['gui/icons', 61, 0, 9, 9, 256], 'gui/sprites/hud/crosshair': ['gui/icons', 0, 0, 15, 15, 256] };
@@ -104,7 +108,20 @@ export function gameTextures(jar) {
     if (own(PIECES, n)) { const [f, x, y, w, h, size] = PIECES[n], b = get(f), p = b && decode(b); if (p?.width === size) { const out = blank(w, h); put(p, x, y, w, h, out, 0, 0); return encode(out); } }
     return null;
   };
-  return n => find(n) || (old ? nearest(n, find) : null);
+  const texture = n => find(n) || (old ? nearest(n, find) : null);
+  /** Not in this game? -> { name, now }: now is what is drawn instead, '' if it is left out. For a full name or just "lantern". */
+  texture.gap = word => { if (!old) return null; for (const n of word.includes('/') ? [word] : ['block/' + word, 'item/' + word]) { if (find(n)) return null; const to = standIn(n); if (to !== undefined) return { name: word.split('/').pop(), now: to.split('/').pop() }; } return null; };
+  return texture;
+}
+const NEW_THINGS = ['lantern', 'soul_lantern', 'soul_torch', 'campfire', 'cornflower', 'lily_of_the_valley', 'wither_rose', 'torchflower', 'pink_petals', 'wildflowers', 'leaf_litter', 'sweet_berry_bush', 'deepslate', 'blackstone', 'calcite', 'copper_block', 'soul_soil', 'dirt_path_top', 'white_concrete', 'cherry_planks', 'mangrove_planks', 'crimson_planks', 'warped_planks', 'bamboo_planks', 'pale_oak_planks', 'netherite_sword', 'crossbow', 'trident', 'mace', 'spyglass', 'goat_horn'];
+/** For planning: well-known things this Minecraft does not have. Empty from 1.20 on. */
+export function lacks(file) { const t = gameTextures(openJar(file)); return NEW_THINGS.filter(t.gap); }
+/** What a story names that this Minecraft does not have. The story may say wanted: ['lantern'] for what the user asked for by name. */
+export function gaps(file, code, wanted = []) {
+  const t = gameTextures(openJar(file)), out = new Map(), text = code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replace(/\bnote:\s*(['"`])(?:\\.|(?!\1).)*\1/g, '');
+  const words = [...[...text.matchAll(/(['"`])([a-z0-9_]+(?:\/[a-z0-9_]+)*)\1/g)].map(m => m[2]), ...(/\blantern\(/.test(text) ? ['lantern'] : [])]; // lantern(): the engine's ready-made one
+  for (const word of words) { if (['bell', 'bush'].includes(word)) continue; const g = word === 'netherite' ? t.gap('entity/equipment/humanoid/netherite') && { name: 'netherite armor', now: 'diamond armor' } : t.gap(word); if (g && !wanted.includes(g.name)) out.set(g.name, g.now); }
+  return [...out].map(([n, now]) => `not in ${path.basename(file, '.jar')}: ${n}` + (now ? `, drawn with ${now}` : ', left out'));
 }
 
 /** Skins saved in the user's own launcher: [{ name, png }]. Only read when the user asks for one of them. */

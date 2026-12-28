@@ -1,7 +1,7 @@
 # Lite mode
 A whole film from one small story file, for far fewer tokens. This page is enough for a normal story: **do not open `engine/`, other stories or `docs/`** unless a line here sends you there.
 
-1. First time only: set up as in section 1 of `SKILL.md` (working copy, `npm install`, the questions, `setup`). Keep to the answers: whoever chose Minecraft gets Steve, Alex, the blocks, sounds and songs of their own installed game (`skin: 'steve'`, `music: 'music/game/sweden'`), never home-made replacements.
+1. First time only: set up as in section 1 of `SKILL.md` (working copy, `npm install`, the questions, `setup`). Keep to the answers: whoever chose Minecraft gets Steve, Alex, the blocks, sounds and songs of their own installed game (`skin: 'steve'`, `music: 'music/game/sweden'`), never home-made replacements. On a Minecraft before 1.20 use only things that version has (`setup` names what is missing, `check` says "not in ..."); something newer only if the user asks for it by name, then add `wanted: ['lantern']` to the film.
 2. Agree on a title and one line per shot with the user.
 3. Write `stories/<name>.js` in one go.
 4. `node go.mjs check <name>`: watches every moment of the film (lens in the ground or in plants, characters hidden, cut off or never seen, snaps, jolts, walking on the spot, sliding feet, impossible heads, clipping, shaking, sound) and draws one small sheet (2 pictures a shot). Every reported line is a real fault: fix it, never explain it away; only a deliberate one is silenced with `ok: ['hidden']` in that shot. Then look at `out/<name>/look.jpg` once. Fix everything in one edit, then `check <name> 3,5` with only the changed shots. `look <name> 3` shows a shot bigger, only if in doubt.

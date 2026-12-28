@@ -30,7 +30,7 @@ node make.mjs doctor
 **Then ask, in one message, and wait for the answers** (use the question tool if there is one):
 
 1. **Do you have Minecraft Java on this computer?**
-   - *Yes* → textures, sounds and songs are read live from their own game (Java 1.8 or newer; before 1.20, things that did not exist yet are left out or swapped for the closest real one, so check the storyboard). Nothing is copied into the project except their own skin.
+   - *Yes* → textures, sounds and songs are read live from their own game (Java 1.8 or newer; on an older version `setup` and `doctor` name what it lacks: plan only with blocks, items and sounds that version really has, a torch and not a lantern. Something newer only if the user asks for it by name: say what it will look like and add it to the story as `wanted: ['lantern']`. `node make.mjs gaps <story>` lists what slipped through, and so does the storyboard). Nothing is copied into the project except their own skin.
    - *No* → every texture, sound and song is generated. If `doctor` found no Minecraft but they say yes, ask where it is and set `MC_JAR` (client .jar) and `MC_ASSETS` (assets folder).
 2. **Who is the hero?**
    - *My own skin* → ask for the PNG file (64x64 or 64x32), or the name it has in the Minecraft launcher. Also ask whether to draw the face as a boy or a girl.

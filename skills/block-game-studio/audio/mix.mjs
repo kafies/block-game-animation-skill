@@ -54,6 +54,13 @@ function source() {
     list = ev => { const e = S.ev[ev] || oldEvents(ev).map(k => S.ev[k]).find(Boolean); if (!e && old) return []; if (!e) throw Error('unknown Minecraft sound: ' + ev); return e.sounds.flatMap(x => x.type === 'event' ? list(x.name.replace('minecraft:', '')) : [(x.name || x).replace('minecraft:', '')]); };
   return { label: 'Minecraft', list, pcm: async id => { const p = S.file(`minecraft/sounds/${id}.ogg`); if (!p || !fs.existsSync(p)) throw Error('sound file missing: ' + id); return decode(p); }, song: async (n, from, d) => { let f; try { f = songFile(n); } catch (e) { if (!old) throw e; const m = n.startsWith('records/') ? 'music/game/end/boss' : 'music/game/sweden'; console.log(`${n} is not in this Minecraft, so ${m} plays instead`); f = songFile(m); } return decodeRaw(f, SR, 2, from, d); } };
 }
+/** Sounds and songs of a story that this Minecraft does not have. */
+export function soundGaps(story, code) {
+  if (globalThis.STUDIO?.sounds !== 'minecraft') return []; const S = source(), out = new Set();
+  for (const s of story.shots) for (const [, n] of s.sfx || []) { const [ev] = NAMES[n] || [n]; if (!S.list(ev).length) out.add(`not in this Minecraft: the sound ${n}, stays silent`); }
+  for (const [n] of code.matchAll(/(?:records|music\/[a-z]+)\/[a-z0-9_]+/g)) try { songFile(n); } catch { out.add(`not in this Minecraft: the song ${n}, another one plays`); }
+  return [...out];
+}
 export async function mixdown(story, out) {
   const S = source(), at = {}; let a = 0;
   const shots = story.shots.map(s => { at[s.id] = a; if (s.key) at[s.key] = a; const o = { ...s, a }; a += s.d; return o; }), N = Math.ceil(a * SR);
