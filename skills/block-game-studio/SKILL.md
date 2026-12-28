@@ -18,7 +18,7 @@ npm install
 node make.mjs doctor
 ```
 
-`doctor` says whether Node, a browser and Minecraft are there. It changes nothing. It also counts skins in the Minecraft launcher; do not list or use them unless the user asks.
+`doctor` says whether Node, a browser, Minecraft and Blender are there. Blender is optional: never ask anybody to install it. It changes nothing. It also counts skins in the Minecraft launcher; do not list or use them unless the user asks.
 
 **Then ask, in one message, and wait for the answers** (use the question tool if there is one):
 
@@ -54,7 +54,8 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 5. **Storyboard. STOP.** `node make.mjs board <name>` draws numbered pages. Look at every panel yourself and fix weak ones first. Show the pages and ask what to change.
 6. **Short clip of the hardest part.** `node make.mjs clip <name> 4-6` (shot numbers). Motion shows faults that stills hide.
 7. **Render only after the user says so:** `node make.mjs render <name> --approved`. Never pass `--approved` on your own judgement.
-8. Look at frames of the finished MP4. You cannot hear it: say so, and ask the user to listen once.
+8. **Blender, only if `doctor` found it** (see below): offer it once, as experimental, when the user has seen the clip or the film. Not a third setup question.
+9. Look at frames of the finished MP4. You cannot hear it: say so, and ask the user to listen once.
 
 ## Commands
 
@@ -68,8 +69,25 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 | `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet |
 | `audio <name>` | sound only |
 | `render <name> --approved` | the film |
+| `blender <name> 4-6` | experimental: those shots ray-traced in Blender, with sound |
 
 Options: `--w --h --fps --jobs`. Everything lands in `out/<name>/`. `CHROME_PATH` picks another browser. Fewer `--jobs` helps a small graphics card.
+
+## Blender finish (experimental)
+
+**Experimental:** slow, and its pictures can still have faults. Say so when you offer it, and recommend the normal renderer.
+
+The same animation with ray-traced light, soft shadows and reflections. It needs Blender 4.2 to 4.5 LTS; Blender 5 does not work yet. `BLENDER` names the program if `doctor` misses it.
+
+1. **Test first.** `node make.mjs blender <name> 4 --frames 30,90` draws two pictures to `out/<name>/cycles/<shot>/test/`. Compare them with `still` at the same moment and show the user both.
+2. **Say how long it will take before you start**: seconds a frame from the test, times 60 frames for every second of film. Offer `--fps 30`, `--pct 50` or a few chosen shots when it is long.
+3. **A few shots:** `node make.mjs blender <name> 4-6` makes `out/<name>/blender.mp4`. **The whole film** only after a yes: `node make.mjs blender <name> all --approved`.
+
+Options: `--pct 75` picture size while rendering, `--samples 32`, `--fps 60`. It can be stopped and started again; finished frames are kept until the shot or the options change. Every exported shot takes about 250 MB in `out/<name>/cycles/`, which can be deleted afterwards. Run long renders in the background.
+
+- It shows what is in the animation: clipping and pops stay. Fix them first with the checks above.
+- Rain, fire, dust, embers, faces, titles and captions come along. Not drawn: water splashes, glowing rings, the moon, light shafts.
+- The graphics card is found by itself (NVIDIA, AMD, Apple, Intel), else the processor is used, which is slow. `CYCLES_DEVICE=CUDA` forces one kind.
 
 ## Story file
 

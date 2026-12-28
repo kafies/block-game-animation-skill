@@ -9,21 +9,22 @@
 // node make.mjs clip   <story> 43-48 61                 a few shots with sound (numbers as on the storyboard) -> out/<story>/clip.mp4
 // everything is 60 frames a second; --fps 30 for a quick draft
 // node make.mjs jumps  <story> [shot ids...]              list what jumps at a cut or snaps inside a shot (shots in order)
-// node make.mjs dump   <story> <shot ids...>             shots as data for Blender -> out/<story>/cycles/<shot>/ (then blender/cycles.py)
+// node make.mjs blender <story> 4-6 [--pct 75] [--samples 32]   optional: the same shots ray-traced in Blender, with sound -> out/<story>/blender.mp4   (see blender/film.mjs)
 // node make.mjs render <story> --approved                finished film  -> out/<story>/<story>.mp4   (only after the user has seen the storyboard and said "render")
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core'; import ff from '@ffmpeg-installer/ffmpeg';
 import { openAssets, studio, addSkin, CONFIG } from './engine/assets.mjs'; import { findJar, launcherSkins } from './engine/minecraft.mjs';
-import { mixdown, hasSounds } from './audio/mix.mjs';
+import { mixdown, hasSounds } from './audio/mix.mjs'; import { findBlender } from './blender/find.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv.splice(i, 2)[1]; };
 const per = +opt('per', 3), cols = +opt('cols', 9), jobsN = Math.max(1, +opt('jobs', 3)), W = +opt('w', 1080), H = +opt('h', 1920), FPS = +opt('fps', 60);
 const ap = argv.indexOf('--approved'), approved = ap >= 0 && argv.splice(ap, 1).length > 0;
 const scale = +opt('scale', .5);
 const TEXTURES = opt('textures'), HEROIC = opt('hero'), FACE = opt('face', 'boy');
+const PCT = +opt('pct', 75), SAMPLES = +opt('samples', 32), FRAMES = opt('frames');
 const [cmd, name, ...rest] = argv;
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', (process.env.LOCALAPPDATA || '') + '/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'].find(p => p && fs.existsSync(p));
 const mc = () => { try { return findJar(); } catch { return null; } };
-if (cmd === 'doctor') { const j = mc(), n = +process.versions.node.split('.')[0]; console.log([['Node 20 or newer', n >= 20, process.versions.node], ['Chrome or Edge', !!exe, exe || 'not found, set CHROME_PATH'], ['Minecraft textures', !!j, j ? path.basename(j) : 'not found: use --textures generated'], ['Minecraft sounds', hasSounds(), hasSounds() ? 'found' : 'not found: sounds are generated'], ['Skins in the launcher', true, launcherSkins().length], ['Set up', !!studio(), studio() ? JSON.stringify({ textures: studio().textures, hero: studio().hero }) : 'not yet: node make.mjs setup']].map(([a, ok, b]) => `${ok ? 'ok  ' : 'NO  '}${a.padEnd(24)}${b}`).join('\n')); process.exit(0); }
+if (cmd === 'doctor') { const j = mc(), bl = findBlender(), n = +process.versions.node.split('.')[0]; console.log([['Node 20 or newer', n >= 20, process.versions.node], ['Chrome or Edge', !!exe, exe || 'not found, set CHROME_PATH'], ['Minecraft textures', !!j, j ? path.basename(j) : 'not found: use --textures generated'], ['Minecraft sounds', hasSounds(), hasSounds() ? 'found' : 'not found: sounds are generated'], ['Skins in the launcher', true, launcherSkins().length], ['Blender (optional)', !!bl?.ok, bl ? bl.version + (bl.ok ? '' : ', needs 4.2 to 4.5 LTS') : 'not found, not needed'], ['Set up', !!studio(), studio() ? JSON.stringify({ textures: studio().textures, hero: studio().hero }) : 'not yet: node make.mjs setup']].map(([a, ok, b]) => `${ok ? 'ok  ' : 'NO  '}${a.padEnd(24)}${b}`).join('\n')); process.exit(0); }
 if (cmd === 'setup') {
   if (!['minecraft', 'generated'].includes(TEXTURES) || !HEROIC) { console.log('Ask the user two things, then run:\n  node make.mjs setup --textures minecraft|generated --hero steve|alex|<path to skin.png>|launcher:<name>\n1. Do you have Minecraft Java 1.21.5 or newer on this computer? (no: generated textures, sounds and music)\n2. Do you want your own skin in the film, or the default Steve or Alex?'); process.exit(2); }
   if (TEXTURES === 'minecraft') { if (!mc()) { console.log('No Minecraft Java 1.21.5 to 1.21.x found here. Set MC_JAR to its client .jar, or use --textures generated.'); process.exit(1); } if (!hasSounds()) console.log('Minecraft sounds were not found, so the sounds are generated.'); }
@@ -32,12 +33,13 @@ if (cmd === 'setup') {
 }
 /** Shot ids from the command line ("6,17" or "6 17"); all shots when none are given. */
 const pick = () => { const all = story.shots.map(s => String(s.id)), ids = rest.flatMap(x => x.split(',')).filter(Boolean), bad = ids.filter(x => !all.includes(x)); if (bad.length) throw new Error('unknown shot: ' + bad.join(', ')); return ids.length ? ids : all; };
-if (!['sheet', 'still', 'audio', 'render', 'board', 'clips', 'clip', 'dump', 'shakes', 'touch', 'jumps', 'flicks', 'floats', 'feet'].includes(cmd) || !/^[\w-]+$/.test(name || '')) { console.log('usage: node make.mjs doctor | setup | sheet|still|clips|touch|board|audio|clip|render <story>'); process.exit(1); }
+if (!['sheet', 'still', 'audio', 'render', 'board', 'clips', 'clip', 'dump', 'blender', 'shakes', 'touch', 'jumps', 'flicks', 'floats', 'feet'].includes(cmd) || !/^[\w-]+$/.test(name || '')) { console.log('usage: node make.mjs doctor | setup | sheet|still|clips|touch|board|audio|clip|render|blender <story>'); process.exit(1); }
 const CFG = globalThis.STUDIO = studio(); if (!CFG) { console.log('Not set up yet. Ask the user the two questions first: node make.mjs setup'); process.exit(2); }
 if (!fs.existsSync(path.join(ROOT, 'stories', name + '.js'))) { console.log('No such story: stories/' + name + '.js'); process.exit(1); }
 const OUT = path.join(ROOT, 'out', name); fs.mkdirSync(OUT, { recursive: true });
 const story = (await import(`./stories/${name}.js`)).default, total = story.shots.reduce((a, s) => a + s.d, 0);
 if (cmd === 'render' && !approved) { console.log('Stop: show the storyboard first (node make.mjs board ' + name + '). Render with --approved only after the user says "render".'); process.exit(2); }
+if (cmd === 'blender') { const { blenderFilm } = await import('./blender/film.mjs'); await blenderFilm({ ROOT, story, name, args: rest, pct: PCT, samples: SAMPLES, frames: FRAMES, fps: FPS, w: W, h: H, approved }); process.exit(0); }
 const wav = path.join(OUT, 'audio.wav'); const SHEET = (process.env.SHEET || 'sheet') + '.png'; // SHEET=name: several sheets side by side
 /** clip: stretches of whole shots as [first frame, end frame]. */
 const groups = cmd !== 'clip' ? [] : rest.map(r => { const [a, b = a] = r.split('-').map(Number), at = n => Math.round(story.shots.slice(0, n).reduce((q, s) => q + s.d, 0) * FPS); if (!(a >= 1 && b >= a && b <= story.shots.length)) throw new Error('bad shot range: ' + r); return [at(a - 1), at(b)]; });
@@ -80,7 +82,7 @@ if (cmd !== 'audio') {
     if (cmd === 'floats') console.log((await pg.evaluate((o, w) => window.floats(o, w), pick(), process.env.WHO || '')).join('\n'));
     if (cmd === 'flicks') console.log((await pg.evaluate((o, n) => { window.long = n; return window.flicks(o); }, pick(), +process.env.LONG || 0)).join('\n'));
     if (cmd === 'jumps') console.log((await pg.evaluate(o => window.jumps(o), rest.filter(q => !q.startsWith('--')).flatMap(q => q.split(',')))).join('\n') || 'no jumps found');
-    if (cmd === 'dump') for (const s of pick()) console.log(s, await pg.evaluate((s, f) => window.dump(s, f), s, FPS));
+    if (cmd === 'dump') for (const s of pick()) console.log(s, await pg.evaluate((s, f, z) => window.dump(s, f, z), s, FPS, [W, H]));
     if (cmd === 'still') { if (rest.filter(q => +q >= 0).length > 1) for (const q of rest.filter(q => +q >= 0)) await pg.evaluate((t, n) => window.still(t, n), +q, `still_${q}.png`); else await pg.evaluate((t) => window.still(t, 'still.png'), +rest[0]); console.log(path.join(OUT, 'still.png')); }
     if (cmd === 'render' || cmd === 'clip') {
       const V = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '21'], t0 = Date.now(), cut = k => Math.round(frames * k / jobs), part = k => path.join(OUT, `part${k}.mp4`), span = k => cmd === 'clip' ? segs[k] : [cut(k), cut(k + 1)];

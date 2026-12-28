@@ -11,11 +11,11 @@
 ![Node 20+](https://img.shields.io/badge/node-20%2B-339933?logo=node.js&logoColor=white)
 ![Minecraft optional](https://img.shields.io/badge/Minecraft-optional-e8a33d)
 
-[Install](#install) · [What you can make](#what-you-can-make) · [How it works](#how-it-works) · [Options](#two-questions-then-action) · [FAQ](#faq)
+[Install](#install) · [What you can make](#what-you-can-make) · [How it works](#how-it-works) · [Options](#two-questions-then-action) · [Blender (experimental)](#experimental-finish-it-in-blender) · [FAQ](#faq)
 
 </div>
 
-An agent skill that writes, storyboards, animates, scores and renders vertical short films. Every frame is drawn by code: no AI video model, no game recording, no editing program.
+An agent skill that writes, storyboards, animates, scores and renders vertical short films. Every frame is drawn by code: no AI video model, no game recording, no editing program. Have Blender? It can ray-trace the same film (experimental).
 
 **You don't need Minecraft.** Everything you see above was made with textures, characters and sounds that this repository generates itself. If you do own the game, the films can use your real textures, songs and skin instead.
 
@@ -140,6 +140,7 @@ Run them in the skill folder. Your agent does this for you.
 | `node make.mjs clip first-light 4-6` | a few shots, with sound |
 | `node make.mjs clips first-light` | search for clipping and missed blows |
 | `node make.mjs render first-light --approved` | the finished film |
+| `node make.mjs blender first-light 2-3` | experimental: shots ray-traced in Blender |
 
 Use your own skin with `--hero path/to/skin.png --face boy` (or `girl`).
 
@@ -159,6 +160,25 @@ shot('face', 3, 'Almost home.', steps(5), (t, u, W, S) => {
 A shot gets the time and returns a camera. Everything else is in [`first-light.js`](skills/block-game-studio/stories/first-light.js), which has comments throughout, and in the [craft notes](skills/block-game-studio/docs/craft.md).
 
 </details>
+
+## Experimental: finish it in Blender
+
+> **Experimental.** Blender is slow: a film of three minutes can take many hours. Its pictures can also still have faults, such as grain or missing details. The normal renderer is the recommended one.
+
+<img src="docs/media/blender-compared.jpg" alt="Three moments, each drawn by the normal renderer on the left and by Blender on the right" width="820">
+
+*The same frames. Left of each pair: the normal renderer. Right: Blender.*
+
+Every clip on this page uses the normal renderer, and you never need Blender. If you have it, the skill can hand it the same animation for ray-traced light, softer shadows and reflections:
+
+```
+node make.mjs blender first-light 2 --frames 90    # one test picture
+node make.mjs blender first-light 2-3              # two shots, with sound
+```
+
+- Works with **Blender 4.2 to 4.5 LTS**. Blender 5 is not supported yet.
+- **It is much slower**: about 8 seconds a frame on a laptop with an RTX 4060, so roughly 8 minutes for one second of film at 60 fps and 3 hours for the whole starter film. Pick your best shots, or let it run overnight; it carries on where it stopped.
+- Tested on Windows with an NVIDIA card, and on the processor. AMD, Intel and Apple cards should be found too, but are untested.
 
 ## FAQ
 
