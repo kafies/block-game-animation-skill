@@ -178,7 +178,7 @@ export const mix = (a, b, k) => { const o = {}; for (const n in ZERO) o[n] = ler
 
 
 /** The game's chicken model. */
-/** Living eyes for every animal. EYES: its painted eye pixels ([x, y] on the texture) and the colour of the closed lid; two pixels high: the upper row takes the skin between the eyes. A new animal needs one line here.
+/** Living eyes for every animal. EYES: its painted eye pixels ([x, y] on the texture) and the colour of the closed lid; two pixels high: the upper row takes the skin between the eyes. A new mob needs one line here, and mobEyes(), blinker() and `shut` in its function: copy creeper().
  * Given to set() as `shut`: 1 closed (asleep, happy), 0 wide open, left out: it blinks by itself every four seconds or so. */
 const EYES = { cat: [[[5, 6], [6, 6], [8, 6], [9, 6]], [112, 62, 26]], chicken: [[[3, 4], [6, 4]], [112, 104, 98]],
   creeper: [[[9, 11], [10, 11], [13, 11], [14, 11]], [28, 74, 24], [[9, 10], [10, 10], [13, 10], [14, 10]]], golem: [[[9, 14], [10, 14], [13, 14], [14, 14]], [104, 72, 58], [[9, 13], [10, 13], [13, 13], [14, 13]]] };
