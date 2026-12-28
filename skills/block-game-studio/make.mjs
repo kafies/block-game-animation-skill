@@ -1,3 +1,4 @@
+// node make.mjs glitch <story or file.mp4>              every single picture of a finished video: flicker, flashes, jumps -> glitch.png, glitch-slow.mp4 (runs by itself after render and clip)
 // node make.mjs doctor                                   what is installed: Node, browser, Minecraft
 // node make.mjs setup  --textures minecraft|generated --hero steve|alex|<skin.png>|launcher:<name> [--face boy|girl] [--eyes custom|minecraft] [--expressions custom|minecraft]   once, answers are kept in studio.json
 // node make.mjs sheet  <story> [shot ids...] [--per 3]   contact sheet  -> out/<story>/sheet.png
@@ -13,6 +14,7 @@
 // node make.mjs render <story> --approved                finished film  -> out/<story>/<story>.mp4   (only after the user has seen the storyboard and said "render")
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core'; import ff from '@ffmpeg-installer/ffmpeg';
+import { glitch, report } from './engine/glitch.mjs';
 import { openAssets, studio, addSkin, CONFIG } from './engine/assets.mjs'; import { findJar, launcherSkins } from './engine/minecraft.mjs';
 import { mixdown, hasSounds } from './audio/mix.mjs'; import { findBlender } from './blender/find.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv.splice(i, 2)[1]; };
@@ -33,6 +35,7 @@ if (cmd === 'setup') {
 }
 /** Shot ids from the command line ("6,17" or "6 17"); all shots when none are given. */
 const pick = () => { const all = story.shots.map(s => String(s.id)), ids = rest.flatMap(x => x.split(',')).filter(Boolean), bad = ids.filter(x => !all.includes(x)); if (bad.length) throw new Error('unknown shot: ' + bad.join(', ')); return ids.length ? ids : all; };
+if (cmd === 'glitch' && name) { const o = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', name), file = /\.\w+$/.test(name) ? path.resolve(name) : [path.join(o, name + '.mp4'), path.join(o, 'clip.mp4')].find(f => fs.existsSync(f)); if (!file || !fs.existsSync(file)) { console.log('no finished video: ' + name); process.exit(1); } console.log(report(await glitch(ff.path, file, { out: /\.\w+$/.test(name) ? path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', 'glitch-' + path.parse(name).name) : o }))); process.exit(0); } // any mp4, every single picture
 if (!['sheet', 'still', 'audio', 'render', 'board', 'clips', 'clip', 'dump', 'blender', 'shakes', 'guard', 'touch', 'jumps', 'flicks', 'floats', 'feet'].includes(cmd) || !/^[\w-]+$/.test(name || '')) { console.log('usage: node make.mjs doctor | setup | sheet|still|clips|touch|board|audio|clip|render|blender <story>'); process.exit(1); }
 const CFG = globalThis.STUDIO = studio(); if (!CFG) { console.log('Not set up yet. Ask the user the three questions first: node make.mjs setup'); process.exit(2); } if (EYES) CFG.eyes = EYES; if (EXPR) CFG.expressions = EXPR; // on any command: only for this run
 if (!fs.existsSync(path.join(ROOT, 'stories', name + '.js'))) { console.log('No such story: stories/' + name + '.js'); process.exit(1); }
@@ -96,6 +99,7 @@ if (cmd !== 'audio') {
       await exit(spawn(ff.path, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list.replaceAll('\\', '/'), '-i', wav, ...sound, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '224k', '-shortest', '-movflags', '+faststart', mp4], { stdio: 'inherit' }));
       pgs.forEach((_, k) => fs.rmSync(part(k))); fs.rmSync(list);
       console.log(`${mp4}  ${(frames / FPS).toFixed(1)}s, ${frames} frames, rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+      if (FPS >= 50) { let base = 0, sum = 0; const at = [], skip = [], shots = story.shots.map(s => ({ id: s.id, a: sum, b: sum += s.d })); for (const [p, q] of cmd === 'clip' ? segs : [[0, frames]]) { for (const s of shots) if (s.a * FPS > p - 2 && s.a * FPS < q - 2) at.push({ id: s.id, a: base + s.a - p / FPS, b: base + s.b - p / FPS }); if (story.titleAt !== undefined) skip.push([base + story.titleAt - p / FPS - .1, base + story.titleAt - p / FPS + .1]); base += (q - p) / FPS; } console.log(report(await glitch(ff.path, mp4, { shots: at, skip, out: OUT }))); } // every picture of the finished video
     }
   } finally { await Promise.all(brs.map(b => b.close())); srv.close(); }
 }

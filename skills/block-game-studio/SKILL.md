@@ -60,6 +60,7 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 6. **Short clip of the hardest part.** `node make.mjs clip <name> 4-6` (shot numbers). Motion shows faults that stills hide.
 7. **Render only after the user says so:** `node make.mjs render <name> --approved`. Never pass `--approved` on your own judgement.
 8. **Blender, only if `doctor` found it** (see below): offer it once, as experimental, when the user has seen the clip or the film. Not a setup question.
+   After `render` and `clip` every single picture of the finished video is compared with its neighbours (`node make.mjs glitch <name or file.mp4>` does it alone, about half a minute): flicker, one-picture flashes, wrong light in the first picture of a shot, jumps, missing, frozen and black pictures. Look at `glitch.png` (one row per moment, the third picture is the moment); `glitch-slow.mp4` shows the same at half speed. Titles that pop in, closing eyes, hits and snow close to the lens are fine; fix the rest before showing the film.
 9. Look at frames of the finished MP4. You cannot hear it: say so, and ask the user to listen once.
 
 ## Commands
@@ -73,6 +74,7 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 | `clip <name> 3-6 9` | those shots with sound |
 | `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet |
 | `guard <name>` | watches the picture: lens in the ground, hidden characters, walking on the spot, impossible heads |
+| `glitch <name or file.mp4>` | every picture of a finished video: flicker, flashes, jumps, missing pictures (runs by itself after `render` and `clip`) |
 | `audio <name>` | sound only |
 | `render <name> --approved` | the film |
 | `blender <name> 4-6` | experimental: those shots ray-traced in Blender, with sound |

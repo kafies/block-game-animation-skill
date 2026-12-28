@@ -196,7 +196,7 @@ export function chicken() {
   const beak = joint(h, 0, 3, 4.4);
   return { g, h, b, beak, set(x, y, z, ry, { walk = 0, t = 0, ph = t * 11, hx = 0, hy = 0, flap = 0, sit = 0, shut } = {}) {
     mat.map = wink(t, shut) ? closed : open;
-    g.visible = true; const s = Math.sin(ph) * walk; g.position.set(x, y - sit * 4 * PX, z); g.rotation.set(0, ry, 0);
+    g.visible = true; const s = Math.sin(ph) * walk; g.position.set(x, y - sit * 4 * PX + .3 * PX, z); /* the flat feet lie just above the ground: in the same plane both flicker */ g.rotation.set(0, ry, 0);
     legs.forEach(l => { l.scale.y = 1 - sit * .8; l.position.y = 5 * PX; }); legs[0].rotation.x = s * .9; legs[1].rotation.x = -s * .9; h.rotation.set(hx, hy, 0); wing.forEach((j, i) => j.rotation.z = (i ? 1 : -1) * flap * (1 + Math.sin(t * 26)) * .8);
     g.updateMatrixWorld(true); return this; } };
 }
@@ -212,7 +212,7 @@ export function lantern(col = '#ffb347') {
 const mobMat = (n, w, h) => { const t = pixTex(w, h, (x, y) => px(n, x, y)); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; return new THREE.MeshStandardMaterial({ map: t, roughness: .9, alphaTest: .3 }); };
 export function creeper() {
   const g = new THREE.Group(), mat = mobMat('entity/creeper/creeper', 64, 32), open = mat.map, wink = blinker(), closed = mobEyes('creeper', 64, 32, (x, y) => px('entity/creeper/creeper', x, y)), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(); g.add(root);
-  const body = joint(root, 0, 6, 0); body.add(at(B(8, 12, 4, 16, 16), 0, 6, 0)); const head = joint(body, 0, 12, 0); head.rotation.order = 'YXZ'; head.add(at(B(8, 8, 8, 0, 0), 0, 4, 0));
+  const body = joint(root, 0, 6, 0); body.add(at(B(8, 12, 4, 16, 16), 0, 6, 0)); body.children[0].scale.x = .985; /* a hair narrower than the head: with a bowed head the sides would lie in one plane and shimmer */ const head = joint(body, 0, 12, 0); head.rotation.order = 'YXZ'; head.add(at(B(8, 8, 8, 0, 0), 0, 4, 0));
   const legs = [[-2, 4], [2, 4], [-2, -4], [2, -4]].map(([x, z]) => { const j = joint(root, x, 6, z); j.add(at(B(4, 6, 4, 0, 16), 0, -3, 0)); j.userData.foot = 6; return j; });
   return { g, head, mouth: joint(head, 0, 2.2, 4.6), top: joint(head, 0, 8, 0), set(x, y, z, ry, { t = 0, walk = 0, ph = t * 9, hx = 0, hy = 0, hz = 0, lean = 0, swell = 0, flash = 0, shiver = 0, s = 1, shut } = {}) {
     mat.map = wink(t, shut) ? closed : open;
