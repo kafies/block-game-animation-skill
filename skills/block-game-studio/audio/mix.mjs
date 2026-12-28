@@ -58,7 +58,7 @@ function source() {
 export function soundGaps(story, code) {
   if (globalThis.STUDIO?.sounds !== 'minecraft') return []; const S = source(), out = new Set();
   for (const s of story.shots) for (const [, n] of s.sfx || []) { const [ev] = NAMES[n] || [n]; if (!S.list(ev).length) out.add(`not in this Minecraft: the sound ${n}, stays silent`); }
-  for (const [n] of code.matchAll(/(?:records|music\/[a-z]+)\/[a-z0-9_]+/g)) try { songFile(n); } catch { out.add(`not in this Minecraft: the song ${n}, another one plays`); }
+  for (const [n] of code.matchAll(/\b(?:records|music)\/[a-z0-9_]+(?:\/[a-z0-9_]+)*/g)) try { songFile(n); } catch { out.add(`not in this Minecraft: the song ${n}, another one plays`); }
   return [...out];
 }
 export async function mixdown(story, out) {
