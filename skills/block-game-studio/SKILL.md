@@ -54,7 +54,8 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
    - `a-poppy-every-spring.js`: slow and emotional, seasons, a whole life.
    - `the-creeper-who-knocked.js`: quick and funny, a house, props, many short shots.
    - `herobrine.js`: a long fight on a burning bridge in the rain.
-4. **Checks.** `node make.mjs clips <name>` finds bodies inside each other, cameras in walls, floating feet, detached heads and blows that miss. `HEAD sunk` up to about 3 px is normal. Then `audio <name>`, `shakes <name>`, and look closely with `sheet` and `still`.
+4. **Checks.** `node make.mjs clips <name>` finds bodies inside each other, cameras in walls, floating feet, detached heads and blows that miss. `HEAD sunk` up to about 3 px is normal. Then `guard <name>`, `audio <name>`, `shakes <name>`, and look closely with `sheet` and `still`.
+   `node make.mjs guard <name>` watches 20 moments a second as a viewer would: a lens in the ground, water or plants; a character hidden, cut off or never seen (when the shot has `watch: { on: 'her', also: 'cat', cast: ['her', 'cat'] }`); snaps and camera jolts; **legs that walk while the body stays in place**, in the world or only in the picture (straight along the lens); feet that slide; mob heads turned or tilted further than in the game. A line is a fault until you have looked at that moment. Silence only what is meant: `ok: ['head']` or `ok: ['hidden']` in the shot.
 5. **Storyboard. STOP.** `node make.mjs board <name>` draws numbered pages. Look at every panel yourself and fix weak ones first. Show the pages and ask what to change.
 6. **Short clip of the hardest part.** `node make.mjs clip <name> 4-6` (shot numbers). Motion shows faults that stills hide.
 7. **Render only after the user says so:** `node make.mjs render <name> --approved`. Never pass `--approved` on your own judgement.
@@ -71,6 +72,7 @@ Offer the 23 second starter story as a first look: `node make.mjs clip first-lig
 | `board <name>` | storyboard pages |
 | `clip <name> 3-6 9` | those shots with sound |
 | `clips`, `touch`, `shakes`, `jumps`, `flicks`, `floats`, `feet` | automatic checks: clipping, blades in bodies, trembling, skipped frames, hair, hovering, sliding feet |
+| `guard <name>` | watches the picture: lens in the ground, hidden characters, walking on the spot, impossible heads |
 | `audio <name>` | sound only |
 | `render <name> --approved` | the film |
 | `blender <name> 4-6` | experimental: those shots ray-traced in Blender, with sound |

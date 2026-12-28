@@ -63,3 +63,7 @@ What makes these films work, and the mistakes that cost the most time. Read it b
 - Every frame depends only on its time, or parallel rendering shows jumps.
 - Clamp the base of every `pow()` in a shader; one NaN pixel turns a frame black.
 - Judge motion by a clip or a sheet with `--per 6`, never by one still.
+
+- **Walking on the spot.** Two causes, both missed once. (1) The pose at the end of a walk was built from the standing pose and kept its fixed place, so the legs walked and the body did not move: when poses are mixed, always carry the place (`p: a.p`) over from the walk. (2) A walk straight along a low lens looks the same although she moves: let the way cross the picture, or raise the camera so the ground passes under the feet. `guard` finds both. Never answer its lines, or those of `shakes`, with "that is only the walk" before the numbers prove it (steps per second against reversals per second).
+- **Animals are the game's own model with its own poses, never guessed.** A cat's head is a separate part that hangs at the front of the body: it stays level when the cat sits, turns at most 75 degrees, nods at most 40 and never tilts to the side. Use `cat()` in `engine/core.js` (`sit`, `lie`, `paws`) and give it `ph` from the way walked, so its feet do not slide. Check a new animal from the side, standing, sitting and walking.
+- **No darker pixel right under an eye.** On skins with low eyes the smile lines sat there and read as eyebags. Smile corners belong beside the mouth.

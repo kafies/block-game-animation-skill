@@ -125,8 +125,8 @@ export function faceEdit(mood, get) { // small pixel edits on the 8x8 face; eyes
   if (['blink', 'happy'].includes(mood) && Math.min(...get(1, 3).slice(0, 3)) > 225) set([[1, 3], [2, 3], [5, 3], [6, 3]], skin);
   if (mood === 'blink') { set(eyes, shade(skin.slice(0, 3), .72)); }
   if (['happy', 'smile', 'sad'].includes(mood)) clear();
-  if (mood === 'happy') { set(eyes, dark); set([[2, 5], [5, 5]], shade(skin.slice(0, 3), .8)); set([[2, 6], [3, 6], [4, 6], [5, 6]], LIP); }
-  if (mood === 'smile') { set([[3, 6], [4, 6]], LIP); set([[2, 5], [5, 5]], shade(skin.slice(0, 3), .8)); }
+  if (mood === 'happy') { set(eyes, dark); set([[2, 6], [3, 6], [4, 6], [5, 6]], LIP); }
+  if (mood === 'smile') { set([[3, 6], [4, 6]], LIP); set([[2, 6], [5, 6]], shade(skin.slice(0, 3), .84)); } // the corners sit beside the mouth: a darker pixel right under an eye reads as an eyebag
   if (mood === 'sad') { set([[2, 3], [5, 3]], shade(skin.slice(0, 3), .6)); set([[1, 3], [6, 3]], shade(skin.slice(0, 3), .8)); set([[3, 6], [4, 6]], LIP); set([[2, 7], [5, 7]], shade(skin.slice(0, 3), .82)); }
   if (mood === 'angry') { set([[2, 3], [5, 3]], dark); set([[1, 3], [6, 3]], shade(skin.slice(0, 3), .62)); set([[3, 6], [4, 6]], shade(LIP, .75)); }
   if (mood === 'shock') { set([[1, 3], [6, 3], [2, 3], [5, 3], [1, 4], [6, 4]], W); set([[2, 4], [5, 4]], K); set([[3, 6], [4, 6], [3, 7], [4, 7]], dark); }
@@ -149,7 +149,7 @@ export function person({ skin = 'steve', coat, trim, scarf, hat, eyes, dye, grey
   if (scarf) body.add(at(part(8.3, 2, 4.9, scarf), 0, 11.1, 0), at(part(2, 5, .8, scarf), 2, 8, 2.4));
   body.add(at(mcBox(5, 7, 3, 20, 16, mat), 0, 12.5, 0)); body.children.at(-1).userData.neck = 1; head.children[0].userData.head = 1;
   const limb = (p, x, y, py, u, v, ou, ov, ol) => { const j = joint(p, x, y, 0); j.add(at(mcBox(4, 12, 4, u, v, mat), 0, py, 0)); if (ol) j.add(at(mcBox(4, 12, 4, ou, ov, over, 64, 64, .25), 0, py, 0)); return j; };
-  const aL = limb(body, 6, 10, -4, 32, 48, 48, 48, !coat), aR = limb(body, -6, 10, -4, 40, 16, 40, 32, !coat), lL = limb(root, 2, 12, -6, 16, 48, 0, 48, 1), lR = limb(root, -2, 12, -6, 0, 16, 0, 32, 1); for (const a of [aL, aR]) a.traverse(o => { o.userData.arm = 1; });
+  const aL = limb(body, 6, 10, -4, 32, 48, 48, 48, !coat), aR = limb(body, -6, 10, -4, 40, 16, 40, 32, !coat), lL = limb(root, 2, 12, -6, 16, 48, 0, 48, 1), lR = limb(root, -2, 12, -6, 0, 16, 0, 32, 1); lL.userData.foot = lR.userData.foot = 12; for (const a of [aL, aR]) a.traverse(o => { o.userData.arm = 1; });
   g.scale.setScalar(size); head.scale.setScalar(headSize); g.userData.mob = 1; const p = { g, size, body, head, aL, aR, lL, lR, hand: { L: joint(aL, 0, -10, 1), R: joint(aR, 0, -10, 1) } };
   p.face = n => { hmat.map = skinTex[n]; };
   p.set = (x, y, z, ry, pose, face = 'neutral', t = 0) => {
@@ -183,10 +183,10 @@ export function chicken() {
   const b = joint(g, 0, 5, 0), torso = at(B(6, 8, 6, 0, 9), 0, 3, 0); torso.rotation.x = PI2; b.add(torso);
   const wing = [-1, 1].map(s => { const j = joint(b, s * 3, 6, 0); j.add(at(B(1, 4, 6, 24, 13), s * .5, -2, 0)); return j; });
   const h = joint(b, 0, 4, 4); h.add(at(B(4, 6, 3, 0, 0), 0, 3, .5), at(B(4, 2, 2, 14, 0), 0, 3, 3), at(B(2, 2, 2, 14, 4), 0, 1, 2));
-  const legs = [-1, 1].map(s => { const j = joint(g, s * 1.5, 5, 0); j.add(at(B(3, 5, 3, 26, 0), 0, -2.5, 1)); return j; });
+  const legs = [-1, 1].map(s => { const j = joint(g, s * 1.5, 5, 0); j.add(at(B(3, 5, 3, 26, 0), 0, -2.5, 1)); j.userData.foot = 5; return j; });
   const beak = joint(h, 0, 3, 4.4);
-  return { g, h, b, beak, set(x, y, z, ry, { walk = 0, t = 0, hx = 0, hy = 0, flap = 0, sit = 0 } = {}) {
-    g.visible = true; const s = Math.sin(t * 11) * walk; g.position.set(x, y - sit * 4 * PX, z); g.rotation.set(0, ry, 0);
+  return { g, h, b, beak, set(x, y, z, ry, { walk = 0, t = 0, ph = t * 11, hx = 0, hy = 0, flap = 0, sit = 0 } = {}) {
+    g.visible = true; const s = Math.sin(ph) * walk; g.position.set(x, y - sit * 4 * PX, z); g.rotation.set(0, ry, 0);
     legs.forEach(l => { l.scale.y = 1 - sit * .8; l.position.y = 5 * PX; }); legs[0].rotation.x = s * .9; legs[1].rotation.x = -s * .9; h.rotation.set(hx, hy, 0); wing.forEach((j, i) => j.rotation.z = (i ? 1 : -1) * flap * (1 + Math.sin(t * 26)) * .8);
     g.updateMatrixWorld(true); return this; } };
 }
@@ -203,9 +203,9 @@ const mobMat = (n, w, h) => { const t = pixTex(w, h, (x, y) => px(n, x, y)); t.g
 export function creeper() {
   const g = new THREE.Group(), mat = mobMat('entity/creeper/creeper', 64, 32), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(); g.add(root);
   const body = joint(root, 0, 6, 0); body.add(at(B(8, 12, 4, 16, 16), 0, 6, 0)); const head = joint(body, 0, 12, 0); head.rotation.order = 'YXZ'; head.add(at(B(8, 8, 8, 0, 0), 0, 4, 0));
-  const legs = [[-2, 4], [2, 4], [-2, -4], [2, -4]].map(([x, z]) => { const j = joint(root, x, 6, z); j.add(at(B(4, 6, 4, 0, 16), 0, -3, 0)); return j; });
-  return { g, head, mouth: joint(head, 0, 2.2, 4.6), top: joint(head, 0, 8, 0), set(x, y, z, ry, { t = 0, walk = 0, hx = 0, hy = 0, hz = 0, lean = 0, swell = 0, flash = 0, shiver = 0, s = 1 } = {}) {
-    g.visible = true; const k = Math.sin(t * 9) * walk, q = shiver * Math.sin(t * 70) * .022; g.position.set(x + q, y, z); g.rotation.set(0, ry + q, 0); g.scale.setScalar(s); root.scale.set(1 + swell * .25, 1 + swell * .08, 1 + swell * .25);
+  const legs = [[-2, 4], [2, 4], [-2, -4], [2, -4]].map(([x, z]) => { const j = joint(root, x, 6, z); j.add(at(B(4, 6, 4, 0, 16), 0, -3, 0)); j.userData.foot = 6; return j; });
+  return { g, head, mouth: joint(head, 0, 2.2, 4.6), top: joint(head, 0, 8, 0), set(x, y, z, ry, { t = 0, walk = 0, ph = t * 9, hx = 0, hy = 0, hz = 0, lean = 0, swell = 0, flash = 0, shiver = 0, s = 1 } = {}) {
+    g.visible = true; const k = Math.sin(ph) * walk, q = shiver * Math.sin(t * 70) * .022; g.position.set(x + q, y, z); g.rotation.set(0, ry + q, 0); g.scale.setScalar(s); root.scale.set(1 + swell * .25, 1 + swell * .08, 1 + swell * .25);
     legs.forEach((l, i) => l.rotation.x = (i === 0 || i === 3 ? k : -k) * .8); body.rotation.x = lean; head.rotation.set(hx, hy, hz); mat.emissive.setRGB(flash, flash, flash); mat.emissiveIntensity = 1.2; g.updateMatrixWorld(true); return this; } };
 }
 /** Healed wounds as a thin see-through layer over a w x h pixel face. cuts: [x0,y0,x1,y1,width] in pixels from the top left; burns: [x,y,radius]. */
@@ -218,15 +218,22 @@ export function scars(w, h, cuts, burns = [], fade = .62) {
     return [c[0], c[1], c[2], c.length > 3 ? 0 : 255 * fade * (c[0] > 150 ? 1 : .75)]; });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w * PX, h * PX), new THREE.MeshStandardMaterial({ map, roughness: .85, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; return m;
 }
+/** The cat, built and posed with the measurements of the game itself. The head hangs on the neck, not on the body: it stays level when the cat sits, turns at most 75 degrees and nods at most 40, and never tilts to the side. */
+const CAT = { // height, place along the body (+ is the front), turn round the side axis
+  stand: { body: [12, 10, PI2], head: [9, 9], tail: [9, -8, .9], tip: 1.728, hind: [6, -5, 0], fore: [9.9, 5, 0] }, sit: { body: [16, 5, PI2 / 2], head: [12.3, 8], tail: [1, -6, 1.728], tip: 2.67, hind: [3, -1, -PI2], fore: [7.9, 7, -.157] },
+  lie: { body: [8.2, 10, PI2], head: [5.6, 8.9], tail: [3.4, -8, 1.36], tip: 1.6, hind: [3.05, -3, -PI2], fore: [2.05, 5, -PI2] }, paws: { body: [19.06, 5.64, PI2 - .5], head: [15.9, 6.2], tail: [7.8, -8.7, .5], tip: 1.9, hind: [6, -5, 0], fore: [14.8, 2.3, -.95] } }; // sitting, lying down, front paws up on somebody
 export function cat() {
-  const g = new THREE.Group(), mat = mobMat('entity/cat/red', 64, 32), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(); g.add(root); root.scale.setScalar(.85);
-  const body = joint(root, 0, 10, -6), bm = B(4, 16, 6, 20, 0); bm.rotation.x = PI2; body.add(at(bm, 0, -1, 7)); // hips at the origin, chest towards +z
-  const head = joint(body, 0, 1, 14); g.userData.mob = 1; head.add(at(B(5, 4, 5, 0, 0), 0, .4, 1.6), at(B(3, 2, 2, 0, 24), 0, -.6, 4.4), at(B(1, 1, 2, 0, 10), 1.6, 2.8, 1.2), at(B(1, 1, 2, 6, 10), -1.6, 2.8, 1.2));
-  const tail = joint(body, 0, 1, -.4); tail.add(at(B(1, 8, 1, 0, 15), 0, -4, 0)); const tip = joint(tail, 0, -8, 0); tip.add(at(B(1, 8, 1, 4, 15), 0, -4, 0));
-  const hind = [-1, 1].map(s => { const j = joint(root, s * 1.1, 6, -5); j.add(at(B(2, 6, 2, 8, 13), 0, -3, 0)); return j; }), fore = [-1, 1].map(s => { const j = joint(root, s * 1.2, 10, 5); j.add(at(B(2, 10, 2, 40, 0), 0, -5, 0)); return j; });
-  return { g, head, set(x, y, z, ry, { t = 0, walk = 0, hx = 0, hy = 0, arch = 0, up = 0 } = {}) {
-    g.visible = true; const k = Math.sin(t * 10) * walk; g.position.set(x, y, z); g.rotation.set(0, ry, 0); hind.forEach((j, i) => j.rotation.x = (i ? k : -k) * .8); fore.forEach((j, i) => j.rotation.x = (i ? -k : k) * .8);
-    head.rotation.set(hx, hy, 0); tail.rotation.x = .9 + up * 1.9 + Math.sin(t * 3) * .1; tip.rotation.x = -.3 + Math.sin(t * 3 + 1) * .15; root.scale.set(.85, .85 * (1 + arch * .16), .85 * (1 - arch * .1)); g.updateMatrixWorld(true); return this; } };
+  const g = new THREE.Group(), mat = mobMat('entity/cat/red', 64, 32), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(), SC = .8; g.add(root); root.scale.setScalar(SC); g.userData.mob = 1;
+  const body = joint(root, 0, 12, 10); body.add(at(B(4, 16, 6, 20, 0), 0, -11, 5)); body.children[0].userData.sunk = 2.6 * PX; /* a sitting cat dips this far into the ground in the game too */ const head = joint(root, 0, 9, 9); head.rotation.order = 'YXZ'; head.add(at(B(5, 4, 5, 0, 0), 0, 0, .5), at(B(3, 2, 2, 0, 24), 0, -1, 3), at(B(1, 1, 2, 0, 10), 1.5, 2.5, -1), at(B(1, 1, 2, 6, 10), -1.5, 2.5, -1));
+  const tail = joint(root, 0, 9, -8); tail.add(at(B(1, 8, 1, 0, 15), 0, -4, -.5)); const tip = joint(root, 0, 4, -14); tip.add(at(B(1, 8, 1, 4, 15), 0, -4, -.5));
+  const leg = (s, x, w, h, u, v, z) => { const j = joint(root, s * x, h, 0); j.add(at(B(w, h, w, u, v), 0, -h / 2, z)); j.userData.foot = h; return j; }, hind = [-1, 1].map(s => leg(s, 1.1, 2, 6, 8, 13, -2)), fore = [-1, 1].map(s => leg(s, 1.2, 2, 10, 40, 0, -1));
+  return { g, head, body, set(x, y, z, ry, { t = 0, walk = 0, ph = t * 10, run = 0, hx = 0, hy = 0, arch = 0, up = 0, sit = 0, lie = 0, paws = 0 } = {}) {
+    const w = { sit, lie, paws, stand: Math.max(0, 1 - sit - lie - paws) }, sum = sit + lie + paws + w.stand, mix = (k, i) => ['stand', 'sit', 'lie', 'paws'].reduce((a, n) => a + (i === undefined ? CAT[n][k] : CAT[n][k][i]) * w[n], 0) / sum, put = (j, k) => { j.position.y = mix(k, 0) * PX; j.position.z = mix(k, 1) * PX; j.rotation.x = mix(k, 2); };
+    g.visible = true; g.position.set(x, y, z); g.rotation.set(0, ry, 0); put(body, 'body'); put(tail, 'tail'); hind.forEach(j => put(j, 'hind')); fore.forEach(j => put(j, 'fore'));
+    head.position.y = mix('head', 0) * PX; head.position.z = mix('head', 1) * PX; head.rotation.set(clamp(hx, -.7, .7), clamp(hy, -1.3, 1.3), 0);
+    const c = o => Math.cos(ph + o) * walk * .62; hind[1].rotation.x += c(0); hind[0].rotation.x += c(run ? .3 : Math.PI); fore[1].rotation.x += c(Math.PI + (run ? .3 : 0)); fore[0].rotation.x += c(run ? Math.PI : 0); fore.forEach(j => { j.scale.y = 1 - .2 * sit / sum; });
+    tail.rotation.x += up * 1.9 + Math.sin(t * 2.2) * .05; tip.position.set(Math.sin(t * 1.3) * 0, tail.position.y - Math.cos(tail.rotation.x) * 8 * PX, tail.position.z - Math.sin(tail.rotation.x) * 8 * PX); tip.rotation.x = Math.max(mix('tip'), tail.rotation.x - .2) + Math.cos(ph) * walk * .3 + Math.sin(t * 2.2 + 1) * .1;
+    root.scale.set(SC, SC * (1 + arch * .16), SC * (1 - arch * .1)); g.updateMatrixWorld(true); return this; } };
 }
 /** Two-block door, hinged on its left edge at the group origin. open 0..1 swings it inwards (towards -z). */
 /** The game's iron golem. crack 0..3 picks the damage texture. Sits, bows, holds things. */
@@ -235,11 +242,11 @@ export function golem() {
   const mat = new THREE.MeshStandardMaterial({ map: T[0], roughness: .72, metalness: .12, alphaTest: .3 }), B = (w, h, d, u, v, gr = 0) => { const m = mcBox(w, h, d, u, v, mat, 128, 128, gr); m.userData.box ??= [(w / 2 + gr) * PX, (h / 2 + gr) * PX, (d / 2 + gr) * PX]; return m; }, root = new THREE.Group(); g.add(root); g.userData.mob = 1;
   const torso = joint(root, 0, 13, 0); torso.add(at(B(18, 12, 11, 0, 40), 0, 14, .5), at(B(9, 5, 6, 0, 70, .5), 0, 5.5, 0), at(B(8, 4, 5, 0, 71), 0, 1.4, 0));
   const head = joint(torso, 0, 18, 2); head.rotation.order = 'YXZ'; head.add(at(B(8, 10, 8, 0, 0), 0, 7, 1.5), at(B(2, 4, 2, 24, 0), 0, 3, 6.5));
-  const arm = (s, v) => { const j = joint(torso, s * 11, 18, 0); j.add(at(B(4, 30, 6, 60, v), 0, -12.5, 0)); return j; }, aR = arm(-1, 21), aL = arm(1, 58), lR = joint(root, -4, 13, 0), lL = joint(root, 5, 13, 0); for (const a of [aL, aR]) a.traverse(o => { o.userData.arm = 1; }); lR.add(at(B(6, 16, 5, 37, 0), -.5, -5, .5)); lL.add(at(B(6, 16, 5, 60, 0), -.5, -5, .5));
+  const arm = (s, v) => { const j = joint(torso, s * 11, 18, 0); j.add(at(B(4, 30, 6, 60, v), 0, -12.5, 0)); return j; }, aR = arm(-1, 21), aL = arm(1, 58), lR = joint(root, -4, 13, 0), lL = joint(root, 5, 13, 0); lR.userData.foot = lL.userData.foot = 13; for (const a of [aL, aR]) a.traverse(o => { o.userData.arm = 1; }); lR.add(at(B(6, 16, 5, 37, 0), -.5, -5, .5)); lL.add(at(B(6, 16, 5, 60, 0), -.5, -5, .5));
   const scarf = new THREE.Group(), sc = [part(10.4, 3.4, 10.4, '#c22b2b'), part(3.6, 11, 1, '#b52626'), part(3.4, 8, 1, '#a82222')]; scarf.add(at(sc[0], 0, 19.6, 3.2), at(sc[1], 3.2, 13.6, 6.9), at(sc[2], -.8, 15, 7)); torso.add(scarf); for (const m of sc) m.userData.soft = 1;
   const wool = tex('red_wool'); sc.forEach(m => { m.material = [0, 0, 0, 0, 0, 0].map(() => new THREE.MeshStandardMaterial({ map: wool, roughness: 1 })); });
-  return { g, head, torso, scarf, hand: { R: joint(aR, 0, -27, 1), L: joint(aL, 0, -27, 1) }, lap: joint(torso, 0, 4, 8), shoulder: joint(torso, 8, 18.2, .5), set(x, y, z, ry, { t = 0, walk = 0, f = 3.4, hx = 0, hy = 0, hz = 0, bx = 0, aR: a = 0, aL: b = 0, oR = 0, oL = 0, sit = 0, crack = 0, scarf: w = 0, fade = 0 } = {}) {
-    g.visible = true; const k = Math.sin(t * f) * walk; g.position.set(x, y, z); g.rotation.set(0, ry, 0); root.position.y = -10.4 * (1 - Math.cos(1.5 * sit)) / (1 - Math.cos(1.5)) * PX + Math.abs(Math.cos(t * f)) * walk * .3 * PX; torso.rotation.set(bx, 0, Math.sin(t * f) * walk * .025); lL.rotation.x = k * .55 - sit * 1.5; lR.rotation.x = -k * .55 - sit * 1.5;
+  return { g, head, torso, scarf, hand: { R: joint(aR, 0, -27, 1), L: joint(aL, 0, -27, 1) }, lap: joint(torso, 0, 4, 8), shoulder: joint(torso, 8, 18.2, .5), set(x, y, z, ry, { t = 0, walk = 0, f = 3.4, ph = t * f, hx = 0, hy = 0, hz = 0, bx = 0, aR: a = 0, aL: b = 0, oR = 0, oL = 0, sit = 0, crack = 0, scarf: w = 0, fade = 0 } = {}) {
+    g.visible = true; const k = Math.sin(ph) * walk; g.position.set(x, y, z); g.rotation.set(0, ry, 0); root.position.y = -10.4 * (1 - Math.cos(1.5 * sit)) / (1 - Math.cos(1.5)) * PX + Math.abs(Math.cos(ph)) * walk * .3 * PX; torso.rotation.set(bx, 0, Math.sin(ph) * walk * .025); lL.rotation.x = k * .55 - sit * 1.5; lR.rotation.x = -k * .55 - sit * 1.5;
     aL.rotation.set(b - k * .28, 0, oL); aR.rotation.set(a + k * .28, 0, -oR); head.rotation.set(hx, hy, hz); mat.map = T[crack]; scarf.visible = !!w; sc.forEach(m => m.material.forEach(q => q.color.setRGB(1 - fade * .25, 1 - fade * .02, 1 - fade * .02).lerp(new THREE.Color('#9a8f88'), fade * .45))); g.updateMatrixWorld(true); settle(g, y); return this; } };
 }
 export function door() {
@@ -286,10 +293,10 @@ export function lowest(g) {
 }
 // ---------- clipping checker: overlap depth between boxes of different actors, and boxes sunk into blocks ----------
 export function findClips(actors, min = .1, cam) {
-  const out = [], list = [], vox = []; actors.forEach((a, i) => { if (!a.visible) return; a.updateMatrixWorld(true); a.traverseVisible(o => { if (o.userData.vox) vox.push(o); if (!o.userData.box || o.userData.soft) return; const e = o.matrixWorld.elements, ax = [0, 1, 2].map(k => V(e[k * 4], e[k * 4 + 1], e[k * 4 + 2])), h = ax.map((v, k) => v.length() * o.userData.box[k]); ax.forEach(v => v.normalize()); list.push({ leg: o.userData.leg, arm: o.userData.arm, head: o.userData.head, neck: o.userData.neck, i, n: a.name || 'actor' + i, c: V(e[12], e[13], e[14]), ax, h, r: Math.hypot(...h) }); }); });
+  const out = [], list = [], vox = []; actors.forEach((a, i) => { if (!a.visible) return; a.updateMatrixWorld(true); a.traverseVisible(o => { if (o.userData.vox) vox.push(o); if (!o.userData.box || o.userData.soft) return; const e = o.matrixWorld.elements, ax = [0, 1, 2].map(k => V(e[k * 4], e[k * 4 + 1], e[k * 4 + 2])), h = ax.map((v, k) => v.length() * o.userData.box[k]); ax.forEach(v => v.normalize()); list.push({ sunk: o.userData.sunk || 0, leg: o.userData.leg, arm: o.userData.arm, head: o.userData.head, neck: o.userData.neck, i, n: a.name || 'actor' + i, c: V(e[12], e[13], e[14]), ax, h, r: Math.hypot(...h) }); }); });
   const seen = {}, note = (k, d) => { if (d > min && d > (seen[k] || 0)) seen[k] = d; };
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const A = list[i], B = list[j]; if (A.i === B.i || A.c.distanceTo(B.c) > A.r + B.r) continue; const T = B.c.clone().sub(A.c), axes = [...A.ax, ...B.ax]; A.ax.forEach(p => B.ax.forEach(q => { const c = p.clone().cross(q); if (c.lengthSq() > 1e-4) axes.push(c.normalize()); })); let d = 9; for (const l of axes) { const e = A.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * A.h[k], 0) + B.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * B.h[k], 0) - Math.abs(T.dot(l)); if (e <= 0) { d = 0; break; } d = Math.min(d, e); } note([A.n, B.n].sort().join(' x '), d); }
-  for (const b of list) for (const v of vox) { const inv = v.matrixWorld.clone().invert(); let best = 0; for (const s of [.99, .75, .5, 0]) { let hit = false; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) { const p = b.c.clone().addScaledVector(b.ax[0], x * b.h[0] * s).addScaledVector(b.ax[1], y * b.h[1] * s).addScaledVector(b.ax[2], z * b.h[2] * s).applyMatrix4(inv); if (v.userData.vox.has(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) { const f = [p.x, p.y, p.z].map(q => { const u = q - Math.floor(q); return Math.min(u, 1 - u); }); hit = true; best = Math.max(best, Math.min(...f)); } } if (!hit) break; } note(b.n + ' in blocks of ' + (v.name || 'world'), best); }
+  for (const b of list) for (const v of vox) { const inv = v.matrixWorld.clone().invert(); let best = 0; for (const s of [.99, .75, .5, 0]) { let hit = false; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) { const p = b.c.clone().addScaledVector(b.ax[0], x * b.h[0] * s).addScaledVector(b.ax[1], y * b.h[1] * s).addScaledVector(b.ax[2], z * b.h[2] * s).applyMatrix4(inv); if (v.userData.vox.has(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) { const f = [p.x, p.y, p.z].map(q => { const u = q - Math.floor(q); return Math.min(u, 1 - u); }); hit = true; best = Math.max(best, Math.min(...f)); } } if (!hit) break; } if (best > b.sunk) note(b.n + ' in blocks of ' + (v.name || 'world'), best); }
   // detached parts: every box of a mob must touch the rest of it
   const near = (A, B, gap) => { const T = B.c.clone().sub(A.c), axes = [...A.ax, ...B.ax]; for (const l of axes) if (Math.abs(T.dot(l)) - A.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * A.h[k], 0) - B.ax.reduce((s, v, k) => s + Math.abs(v.dot(l)) * B.h[k], 0) > gap) return false; return true; };
   actors.forEach((a, i) => { if (!a.visible || !a.userData.mob) return; const P = list.filter(b => b.i === i); if (!P.length) return; const sc = a.scale.x, todo = [P[0]], ok = new Set(todo); while (todo.length) { const A = todo.pop(); for (const B of P) if (!ok.has(B) && near(A, B, .35 * PX * sc)) { ok.add(B); todo.push(B); } } if (ok.size < P.length) seen['DETACHED part of ' + (a.name || 'mob')] = 1; });
