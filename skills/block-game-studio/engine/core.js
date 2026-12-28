@@ -126,8 +126,8 @@ export function faceEdit(mood, get) { // small pixel edits on the 8x8 face; eyes
   if (mood === 'blink') { set(eyes, shade(skin.slice(0, 3), .72)); }
   if (['happy', 'smile', 'sad'].includes(mood)) clear();
   if (mood === 'happy') { set(eyes, dark); set([[2, 6], [3, 6], [4, 6], [5, 6]], LIP); }
-  if (mood === 'smile') { set([[3, 6], [4, 6]], LIP); set([[2, 6], [5, 6]], shade(skin.slice(0, 3), .84)); } // the corners sit beside the mouth: a darker pixel right under an eye reads as an eyebag
-  if (mood === 'sad') { set([[2, 3], [5, 3]], shade(skin.slice(0, 3), .6)); set([[1, 3], [6, 3]], shade(skin.slice(0, 3), .8)); set([[3, 6], [4, 6]], LIP); set([[2, 7], [5, 7]], shade(skin.slice(0, 3), .82)); }
+  if (mood === 'smile') { set([[3, 6], [4, 6]], LIP); } // the mouth only: a darker pixel under an eye reads as an eyebag, one beside the mouth as a dirty spot
+  if (mood === 'sad') { set([[2, 3], [5, 3]], shade(skin.slice(0, 3), .6)); set([[1, 3], [6, 3]], shade(skin.slice(0, 3), .8)); set([[3, 6], [4, 6]], LIP); }
   if (mood === 'angry') { set([[2, 3], [5, 3]], dark); set([[1, 3], [6, 3]], shade(skin.slice(0, 3), .62)); set([[3, 6], [4, 6]], shade(LIP, .75)); }
   if (mood === 'shock') { set([[1, 3], [6, 3], [2, 3], [5, 3], [1, 4], [6, 4]], W); set([[2, 4], [5, 4]], K); set([[3, 6], [4, 6], [3, 7], [4, 7]], dark); }
   return (x, y) => o[x + ',' + y];
@@ -223,11 +223,12 @@ const CAT = { // height, place along the body (+ is the front), turn round the s
   stand: { body: [12, 10, PI2], head: [9, 9], tail: [9, -8, .9], tip: 1.728, hind: [6, -5, 0], fore: [9.9, 5, 0] }, sit: { body: [16, 5, PI2 / 2], head: [12.3, 8], tail: [1, -6, 1.728], tip: 2.67, hind: [3, -1, -PI2], fore: [7.9, 7, -.157] },
   lie: { body: [8.2, 10, PI2], head: [5.6, 8.9], tail: [3.4, -8, 1.36], tip: 1.6, hind: [3.05, -3, -PI2], fore: [2.05, 5, -PI2] }, paws: { body: [19.06, 5.64, PI2 - .5], head: [15.9, 6.2], tail: [7.8, -8.7, .5], tip: 1.9, hind: [6, -5, 0], fore: [14.8, 2.3, -.95] } }; // sitting, lying down, front paws up on somebody
 export function cat() {
-  const g = new THREE.Group(), mat = mobMat('entity/cat/red', 64, 32), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(), SC = .8; g.add(root); root.scale.setScalar(SC); g.userData.mob = 1;
+  const g = new THREE.Group(), mat = mobMat('entity/cat/red', 64, 32), eyesOpen = mat.map, eyesShut = pixTex(64, 32, (x, y) => y === 6 && [5, 6, 8, 9].includes(x) ? [112, 62, 26, 255] : px('entity/cat/red', x, y)), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(), SC = .8; eyesShut.generateMipmaps = false; eyesShut.minFilter = THREE.NearestFilter; g.add(root); root.scale.setScalar(SC); g.userData.mob = 1;
   const body = joint(root, 0, 12, 10); body.add(at(B(4, 16, 6, 20, 0), 0, -11, 5)); body.children[0].userData.sunk = 2.6 * PX; /* a sitting cat dips this far into the ground in the game too */ const head = joint(root, 0, 9, 9); head.rotation.order = 'YXZ'; head.add(at(B(5, 4, 5, 0, 0), 0, 0, .5), at(B(3, 2, 2, 0, 24), 0, -1, 3), at(B(1, 1, 2, 0, 10), 1.5, 2.5, -1), at(B(1, 1, 2, 6, 10), -1.5, 2.5, -1));
   const tail = joint(root, 0, 9, -8); tail.add(at(B(1, 8, 1, 0, 15), 0, -4, -.5)); const tip = joint(root, 0, 4, -14); tip.add(at(B(1, 8, 1, 4, 15), 0, -4, -.5));
   const leg = (s, x, w, h, u, v, z) => { const j = joint(root, s * x, h, 0); j.add(at(B(w, h, w, u, v), 0, -h / 2, z)); j.userData.foot = h; return j; }, hind = [-1, 1].map(s => leg(s, 1.1, 2, 6, 8, 13, -2)), fore = [-1, 1].map(s => leg(s, 1.2, 2, 10, 40, 0, -1));
-  return { g, head, body, set(x, y, z, ry, { t = 0, walk = 0, ph = t * 10, run = 0, hx = 0, hy = 0, arch = 0, up = 0, sit = 0, lie = 0, paws = 0 } = {}) {
+  return { g, head, body, set(x, y, z, ry, { t = 0, walk = 0, ph = t * 10, run = 0, hx = 0, hy = 0, arch = 0, up = 0, sit = 0, lie = 0, paws = 0, shut = 0 } = {}) { // shut: eyes closed, asleep or happy
+    mat.map = shut > .5 ? eyesShut : eyesOpen;
     const w = { sit, lie, paws, stand: Math.max(0, 1 - sit - lie - paws) }, sum = sit + lie + paws + w.stand, mix = (k, i) => ['stand', 'sit', 'lie', 'paws'].reduce((a, n) => a + (i === undefined ? CAT[n][k] : CAT[n][k][i]) * w[n], 0) / sum, put = (j, k) => { j.position.y = mix(k, 0) * PX; j.position.z = mix(k, 1) * PX; j.rotation.x = mix(k, 2); };
     g.visible = true; g.position.set(x, y, z); g.rotation.set(0, ry, 0); put(body, 'body'); put(tail, 'tail'); hind.forEach(j => put(j, 'hind')); fore.forEach(j => put(j, 'fore'));
     head.position.y = mix('head', 0) * PX; head.position.z = mix('head', 1) * PX; head.rotation.set(clamp(hx, -.7, .7), clamp(hy, -1.3, 1.3), 0);

@@ -23,7 +23,7 @@ export function pixelLook(L, { at, own, skin, rows, eyes }) {
     if (mouth === 'own') for (const x of [11, 12]) for (const y of [14, 15]) o.set(x + ',' + y, own(x, y));
     if (mouth === 'open') set(my > 14 ? [[11, 15], [12, 15]] : [[11, 14], [12, 14], [11, 15], [12, 15]], dark); // low eyes leave room for one row only
     if (mouth === 'happy') set([[10, my], [11, my], [12, my], [13, my]], lip);
-    if (mouth === 'smile' || mouth === 'sad') { set([[11, my], [12, my]], lip); const y = mouth === 'smile' ? my - 1 : my + 1; const under = taken.has('10,' + (y - 1)) || taken.has('13,' + (y - 1)); set([[10, under ? my : y], [13, under ? my : y]].filter(q => near(...q)), mul(s, under ? .84 : .8)); } // never right under an eye: that reads as an eyebag
+    if (mouth === 'smile' || mouth === 'sad') { set([[11, my], [12, my]], lip); const y = mouth === 'smile' ? my - 1 : my + 1; const low = taken.has('10,' + (my - 2)) || taken.has('13,' + (my - 2)); if (!low) set([[10, y], [13, y]].filter(q => near(...q)), mul(s, .8)); } // low eyes leave no room for corners: there they read as eyebags or spots
     if (brow) { const y = rows[0].y - 1; set([[10, y], [13, y]].filter(q => near(...q)), brow === 'sad' ? mul(s, .6) : dark); set([[9, y], [14, y]].filter(q => near(...q)), mul(s, brow === 'sad' ? .8 : .62)); }
     if (wide) rows.forEach((r, i) => r.px.forEach(x => { const all = r.px.filter(q => q > 11 === x > 11), inner = x > 11 ? Math.min(...all) : Math.max(...all); set([[x, r.y]], x === inner && i === rows.length - 1 ? [38, 30, 60, 255] : [245, 245, 245, 255], 1); }));
     return o; } };
