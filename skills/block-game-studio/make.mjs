@@ -14,14 +14,14 @@
 // node make.mjs jumps  <story> [shot ids...]              list what jumps at a cut or snaps inside a shot (shots in order)
 // node make.mjs blender <story> 4-6 [--pct 75] [--samples 32]   optional: the same shots ray-traced in Blender, with sound -> out/<story>/blender.mp4   (see blender/film.mjs)
 // node make.mjs render <story> --approved                finished film  -> out/<story>/<story>.mp4   (only after the user has seen the storyboard and said "render")
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core'; import ff from '@ffmpeg-installer/ffmpeg';
 import { glitch, report } from './engine/glitch.mjs';
 import { openAssets, studio, addSkin, CONFIG } from './engine/assets.mjs'; import { findJar, launcherSkins, lacks, gaps } from './engine/minecraft.mjs';
 import { mixdown, soundGaps, hasSounds } from './audio/mix.mjs'; import { findBlender } from './blender/find.mjs';
 const fail = m => { console.log(m); process.exit(1); }; // for mistakes in the command: one line, no stack trace
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv.splice(i, 2)[1]; };
-const per = +opt('per', 3), cols = +opt('cols', 9), jobsN = Math.max(1, +opt('jobs', 3)), W = +opt('w', 1080), H = +opt('h', 1920), FPS = +opt('fps', 60);
+const per = +opt('per', 3), cols = +opt('cols', 9), roomFor = Math.max(1, Math.min(3, Math.floor((os.freemem() / 2 ** 30 - 4) / 2.9))), jobsN = Math.max(1, +opt('jobs', ['render', 'board', 'clip'].includes(argv[0]) ? roomFor : 3)), W = +opt('w', 1080), H = +opt('h', 1920), FPS = +opt('fps', 60);
 const ap = argv.indexOf('--approved'), approved = ap >= 0 && argv.splice(ap, 1).length > 0;
 const scale = +opt('scale', .5);
 const TEXTURES = opt('textures'), HEROIC = opt('hero'), FACE = opt('face', 'boy'), EYES = opt('eyes'), EXPR = opt('expressions'), PREVIEW = opt('preview'); if (PREVIEW && !['on', 'off'].includes(PREVIEW)) { console.log('--preview is on or off'); process.exit(2); } if (![EYES, EXPR].every(v => !v || ['custom', 'minecraft'].includes(v))) { console.log('--eyes and --expressions are custom or minecraft'); process.exit(2); } if (!['boy', 'girl'].includes(FACE)) { console.log('--face is boy or girl'); process.exit(2); }
@@ -57,7 +57,7 @@ if (cmd === 'blender') { const { blenderFilm } = await import('./blender/film.mj
 const wav = path.join(OUT, 'audio.wav'); const SHEET = (process.env.SHEET || 'sheet') + '.png'; // SHEET=name: several sheets side by side
 /** clip: stretches of whole shots as [first frame, end frame]. */
 const groups = cmd !== 'clip' ? [] : rest.map(r => { const [a, b = a] = r.split('-').map(Number), at = n => Math.round(story.shots.slice(0, n).reduce((q, s) => q + s.d, 0) * FPS); if (!(a >= 1 && b >= a && b <= story.shots.length)) fail(`bad shot range: ${r} (the story has shots 1 to ${story.shots.length})`); return [at(a - 1), at(b)]; });
-const segs = groups.flatMap(([a, b]) => { const n = Math.min(3, Math.ceil((b - a) / 700)); return Array.from({ length: n }, (_, i) => [Math.round(a + (b - a) * i / n), Math.round(a + (b - a) * (i + 1) / n)]); }); // long stretches are drawn by several browsers, the sound stays in one piece
+const segs = groups.flatMap(([a, b]) => { const n = Math.min(jobsN, 3, Math.ceil((b - a) / 700)); return Array.from({ length: n }, (_, i) => [Math.round(a + (b - a) * i / n), Math.round(a + (b - a) * (i + 1) / n)]); }); // long stretches are drawn by several browsers, the sound stays in one piece
 if (cmd === 'clip' && !segs.length) fail(`name the shots, for example: clip ${name} 1-${Math.min(3, story.shots.length)}`);
 if (cmd === 'audio' || cmd === 'render' || cmd === 'clip') console.log('audio:', await mixdown(story, wav));
 if (cmd !== 'audio') {

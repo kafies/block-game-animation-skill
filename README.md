@@ -72,6 +72,18 @@ The last line makes the 23 second starter film in `out/first-light/clip.mp4`. Fo
 
 Only Blender needs a lot: about 2 GB for the 8 shots of First Light, and about 16 GB for a film of nearly 3 minutes with 40 shots. These files stay in `out/<story>/cycles/` so a stopped render can go on. When your film is finished you can delete that folder.
 
+### Memory
+
+Measured on a laptop with 32 GB and an RTX 4060:
+
+| What runs | Memory it uses |
+|---|---|
+| Checking a story | about 2 GB for each check that runs at the same time, up to 6 at once |
+| Rendering a film | about 3 GB for each hidden browser, up to 3 at once: 8.5 GB at most |
+| Blender finish (experimental) | about 7 GB for our largest film, and about 2 GB on the graphics card |
+
+The skill looks at your free memory when it starts and runs fewer things at once if there is little, which takes longer. `--jobs 1` makes a render use a single browser. A computer with 16 GB is a good start; 8 GB is untested. Close games and other heavy programs while a film renders.
+
 ## What you can make
 
 Click a film to open its clip. The clips are silent; films you render have sound.
