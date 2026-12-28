@@ -91,14 +91,14 @@ Click a film to open its clip. The clips are silent; films you render have sound
 | [First Light](skills/block-game-studio/stories/first-light.js) | [The Last Bridge](skills/block-game-studio/stories/herobrine.js) | [A Poppy Every Spring](skills/block-game-studio/stories/a-poppy-every-spring.js) | [The Creeper Who Knocked](skills/block-game-studio/stories/the-creeper-who-knocked.js) |
 |:---:|:---:|:---:|:---:|
 | <a href="docs/media/first-light.mp4"><img src="docs/media/first-light.gif" alt="A traveller duels a skeleton knight on a hill at sunrise" width="200"></a> | <a href="docs/media/last-bridge.mp4"><img src="docs/media/last-bridge.gif" alt="Two fighters trade blows on a burning bridge in the rain" width="200"></a> | <a href="docs/media/poppy.mp4"><img src="docs/media/poppy.gif" alt="An iron golem sits beside a grave while the seasons pass" width="200"></a> | <a href="docs/media/creeper.mp4"><img src="docs/media/creeper.gif" alt="A creeper brings a flower to a frightened girl's door" width="200"></a> |
-| The starter story, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a turn, 2:14 |
+| The starter story, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a twist, 2:14 |
 | Easiest one to start from | Rain, fire, collapse | Seasons, wide valleys | House, props, quick cuts |
 
 All four are made in full mode and are in this repository as plain story files, ready to change. [Three lite films](#lite-mode) are further down.
 
 ## Four questions, then action
 
-The skill asks four things before it starts:
+The skill asks four things before it starts. It remembers the first three, so you answer them only once; full or lite is a new choice for every film.
 
 ### 1. Do you have Minecraft?
 
@@ -190,8 +190,8 @@ Each film was made twice from the same written brief, by two fresh agents that d
 <summary><b>How this was counted</b></summary>
 
 - Counted is everything the agent read for the first time plus everything it wrote, from the first message to the first finished video. Changes you ask for afterwards come on top.
-- Agents also read their earlier conversation again at every step, from a cache and at a lower price. That is not in the table. With it, lite mode saved 39 to 64%.
-- Both were tested as skills of their own: full with a larger sister version of this skill, lite without the main guide. Here a lite agent sees the main guide first, which adds about 4,000 tokens.
+- Agents also read their earlier conversation again at every step, from a cache and at a lower price. The table leaves this out. If you count it too, lite mode saved 39 to 64%.
+- The two modes were tested separately, before lite mode was part of this skill. Here a lite film also needs the main guide to be read first, which adds about 4,000 tokens to the numbers above.
 - It is one try per film and mode. Take it as a rough size, not a promise.
 - Rendering and running the checks happen on your computer and cost no tokens. Only pictures and results the agent looks at do.
 
@@ -231,7 +231,7 @@ Each film was made twice from the same written brief, by two fresh agents that d
 - The checks find a lot, but not everything. Watch the short clip before the full render, if you have not turned it off.
 - Films are wordless: no speech and no lip-sync. Only the title is written on screen.
 - Four mobs are ready to use: chicken, cat, golem and creeper. Any other mob has to be built first, which costs extra tokens.
-- With Minecraft, Java 1.8 or newer is read; Bedrock is not. Tested with 1.8.9, 1.9.4, 1.12.1, 1.13.2, 1.16.5, 1.19.2 and from 1.20.1 to 26.4.1.
+- If you use your own Minecraft, it has to be the Java edition, 1.8 or newer. Bedrock does not work. Tested with 1.8.9, 1.9.4, 1.12.1, 1.13.2, 1.16.5, 1.19.2 and from 1.20.1 to 26.4.1.
 - Versions before 1.20 use only what they have: small extras that did not exist yet, like a cornflower, are left out, and the rest is swapped for the closest thing, like diamond for netherite armor. A few sounds stay silent. The agent is told what your version lacks and plans without it; newer things only go in if you ask for them.
 
 ## How it works
@@ -258,41 +258,41 @@ story file ──► three.js scene ──► headless Chrome ──► ffmpeg �
 ```
 
 - **Characters that act**: jointed bodies, planted feet, faces that blink, glance and change.
-- **Fights with weight**: blades that meet, bodies that react, timing you can put on the beat.
-- **Big landscapes**: two kilometres of hills, forests and rivers from one height function.
+- **Fights with weight**: blades that meet, bodies that react, hits that can land on the beat of the music.
+- **Big landscapes**: two kilometres of hills, forests and rivers, with no visible edge.
 - **Weather and light**: rain, fire, lightning, dusk, seasons, depth of field.
 - **Checks before you look**: the engine reports clipping, sliding feet, walking on the spot, trembling, hidden characters and blows that miss. A finished video is compared picture by picture for flicker and jumps.
 
 <details>
 <summary><b>Commands</b></summary>
 
-Run them in the skill folder. Your agent does this for you.
+You never have to type these: your agent runs them for you. By hand, run them in the skill folder (`skills/block-game-studio`). `first-light` is the name of the story; put your own story's name there.
 
-| Command | Result |
+| Command | What it does |
 |---|---|
-| `node make.mjs doctor` | what is installed |
-| `node make.mjs setup --textures generated --hero alex --eyes custom --expressions custom` | your three answers |
-| `node make.mjs sheet first-light --per 3` | contact sheet |
-| `node make.mjs board first-light` | storyboard pages |
-| `node make.mjs clip first-light 4-6` | a few shots, with sound |
-| `node make.mjs preview off` | no short clip before the render (`on` brings it back) |
-| `node make.mjs clips first-light` | search for clipping and missed blows |
-| `node make.mjs guard first-light` | camera in the ground, hidden characters, walking on the spot |
-| `node make.mjs swings first-light` | swords that move too wildly for their weight |
-| `node make.mjs glitch first-light` | every picture of the finished video |
-| `node make.mjs render first-light --approved` | the finished film |
-| `node make.mjs blender first-light 2-3` | experimental: shots ray-traced in Blender |
+| `node make.mjs doctor` | checks that Node, a browser, Minecraft and Blender are found |
+| `node make.mjs setup --textures generated --hero alex --eyes custom --expressions custom` | saves your setup: textures, main character, eyes and expressions. Needed once, before the first story |
+| `node make.mjs sheet first-light --per 3` | draws three small pictures of every shot on one page |
+| `node make.mjs board first-light` | draws the storyboard: one numbered picture for each shot |
+| `node make.mjs clip first-light 4-6` | makes a short video of shots 4 to 6, with sound |
+| `node make.mjs preview off` | skips the short clip before the render (`on` brings it back) |
+| `node make.mjs clips first-light` | looks for things stuck inside each other and sword hits that miss |
+| `node make.mjs guard first-light` | looks for a camera in the ground, hidden characters and walking on the spot |
+| `node make.mjs swings first-light` | looks for swords that move too wildly for their weight |
+| `node make.mjs glitch first-light` | checks every picture of the finished video for flicker and jumps |
+| `node make.mjs render first-light --approved` | makes the finished film. `--approved` means you have seen the storyboard and said "render" |
+| `node make.mjs blender first-light 2-3` | experimental: makes shots 2 and 3 again in Blender, with finer light |
 
-Short commands for lite stories:
+Short commands for lite stories (`my-story` is the name you give your story):
 
-| Command | Result |
+| Command | What it does |
 |---|---|
-| `node go.mjs new my-story` | a small story file to start from |
-| `node go.mjs check my-story` | all checks and one small overview picture |
-| `node go.mjs look my-story 3` | one shot, bigger |
-| `node go.mjs film my-story` | the film with sound |
+| `node go.mjs new my-story` | creates a small story file to start from |
+| `node go.mjs check my-story` | runs all checks and draws one small overview picture |
+| `node go.mjs look my-story 3` | draws shot 3 bigger |
+| `node go.mjs film my-story` | makes the film, with sound |
 
-Use your own skin with `--hero path/to/skin.png --face boy` (or `girl`).
+In `setup`, `--hero` is `alex`, `steve` or your own skin: `--hero path/to/skin.png --face boy` (`--face` picks a boy's or a girl's face). Without Minecraft, `alex` is the default girl and `steve` the default boy.
 
 </details>
 
@@ -338,18 +338,18 @@ node make.mjs blender first-light 2-3              # two shots, with sound
 - Works with **Blender 4.2 to 4.5 LTS**. Blender 5 is not supported yet.
 - **It is much slower**: about 8 seconds a frame on a laptop with an RTX 4060, so roughly 8 minutes for one second of film at 60 fps and 3 hours for the whole starter film. Pick your best shots, or let it run overnight; it carries on where it stopped.
 - **It fills your disk**: 200 to 350 MB a shot. See [disk space](#disk-space), and delete `out/<story>/cycles/` when you are done.
-- Tested on Windows with an NVIDIA card, and on the processor. AMD, Intel and Apple cards should be found too, but are untested.
+- Tested on Windows with an NVIDIA card, and without a graphics card (on the processor, which is slower). AMD, Intel and Apple cards should be found too, but are untested.
 
 ## FAQ
 
-**Can I start in lite mode and switch to full?** Yes. The story, title and storyboard stay useful, but the story file is written again, so the full price is due for that part.
+**Can I start in lite mode and switch to full?** Yes. You keep the title, the story and the storyboard as a guide. The story file itself is written again, and that part costs as many tokens as in full mode.
 
 **How long does a render take?** On a laptop with an RTX 4060, the 23 second starter clip took 48 seconds at 540x960 and 30 fps. Full size at 60 fps takes several times longer.
 
 **Does it send my files anywhere?** The renderer runs on your computer. Your agent works as it always does.
 
 <a id="can-i-publish-my-films"></a>
-**Can I publish my films?** Films made with the generated set contain nothing from Minecraft. For films that use the game's textures, follow [Minecraft's usage guidelines](https://www.minecraft.net/usage-guidelines). Its songs may be claimed or muted by video platforms.
+**Can I publish my films?** Films made with the generated textures and sounds contain nothing from Minecraft. For films that use the game's textures, follow [Minecraft's usage guidelines](https://www.minecraft.net/usage-guidelines). If you use Minecraft's songs, video platforms may claim or mute your video.
 
 **Can I use a skin from the internet?** Use your own, or one whose maker allows it.
 
