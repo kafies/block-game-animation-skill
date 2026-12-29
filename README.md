@@ -78,7 +78,7 @@ Measured on a laptop with 32 GB and an RTX 4060:
 
 | What runs | Memory it uses |
 |---|---|
-| Checking a story | about 2 GB for each check that runs at the same time, up to 6 at once |
+| Checking a story | about 3.5 GB in 3 hidden browsers, also for a long fight film |
 | Rendering a film | about 3 GB for each hidden browser, up to 3 at once: 8.5 GB at most |
 | Blender finish (experimental) | about 7 GB for our largest film, and about 2 GB on the graphics card |
 | Blender file (experimental) | making it: up to 4.5 GB. Rendering a three-minute film from it: about 8 GB, and 2.5 GB on the graphics card |
@@ -285,7 +285,7 @@ You never have to type these: your agent runs them for you. By hand, run them in
 | `node make.mjs blender first-light 2-3` | experimental: makes shots 2 and 3 again in Blender, with finer light |
 | `node make.mjs blender first-light file` | experimental: saves the whole film as one Blender file that you can change yourself |
 
-Short commands for lite stories (`my-story` is the name you give your story):
+Short commands, made for lite stories (`check` works on full ones too; `my-story` is the name you give your story):
 
 | Command | What it does |
 |---|---|
