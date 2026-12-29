@@ -24,7 +24,7 @@ def rig_load():
         R = WHO.get(c['name'])
         if R is None: R = WHO[c['name']] = Thing(); R.name = c['name']; R.nodes = c['nodes']; R.F, R.T, R.IK, R.runs = [], [], [], []; R.id = {q['name']: i for i, q in enumerate(c['nodes'])}
         elif [q['name'] for q in R.nodes] != [q['name'] for q in c['nodes']]: print('NOTE', c['name'], 'is built differently in', SHOT); continue
-        ex, held = [], None; I = R.id
+        R.look = c.get('look') or getattr(R, 'look', None); ex, held = [], None; I = R.id
         if 'Weapon' in I and 'LowerArm.R' in I and not any(q['up'] == I['Weapon'] for q in c['nodes']):  # the sword sits in the hand or on the back: a bone for each, so that it follows the arm that holds it
             a = w[:, I['LowerArm.R']]; h = (a @ np.array([0, c['nodes'][I['LowerArm.R']]['low'], 0, 1]))[:, :3]; s = np.linalg.norm(a[:, :3, 1], axis=1); held = np.linalg.norm(h - w[:, I['Weapon'], :3, 3], axis=1) < 2.6 * P1 * s; ex = [steady(ten(np.linalg.inv(a) @ w[:, I['Weapon']]))]
         ends = [(w0 := np.linalg.inv(w[:, 0]) @ w[:, i] @ np.array([0, q['low'], 0, 1]))[:, :3] for i, q in enumerate(c['nodes']) if q['name'].startswith(('LowerArm', 'LowerLeg'))]

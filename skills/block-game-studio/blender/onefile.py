@@ -228,6 +228,8 @@ for first, m, a, b, fr in FACE:
         if not im: im = bpy.data.images.load(os.path.join(TO, 'faces', w + '_00001.png')); im.name = w; im.source = 'SEQUENCE'
         nd.image = im; u = nd.image_user; u.frame_start = 1; u.frame_duration = 1; u.frame_offset = V[0]; track(m.node_tree, f'nodes["{nd.name}"].image_user.frame_offset', 0, F, V, True)
 
+if WHO: own = dict(globals()); exec(compile(open(os.path.join(HERE, 'faces.py'), encoding='utf-8').read(), 'faces.py', 'exec'), own); own['face_sliders']()  # its own names, so nothing here is overwritten
+
 # ---------------------------------------------------------------- camera, light and air: what render.py sets for each picture becomes a track
 load(SHOTS[0][1]); exec(part('# ---------------------------------------------------------------- the sea', '# ---------------------------------------------------------------- camera'), globals())
 cd = bpy.data.cameras.new('camera'); cam = bpy.data.objects.new('camera', cd); COL.objects.link(cam); S.camera = cam; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.clip_start = .03; cd.clip_end = 1500; cam.rotation_mode = 'QUATERNION'; cd.dof.use_dof = True; cd.dof.aperture_fstop = float(opt('fstop', 1.6))
