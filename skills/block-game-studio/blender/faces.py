@@ -23,15 +23,15 @@ def lip_edges():
         t.append(max(ys)); b.append(min(ys))
     return x,np.array(t),np.array(b)
 LX,LT,LB=lip_edges()
-def face(kind,L,gz=(0,0),bl=0,st=None):
-    """kind 'girl', 'woman' or 'boy' (men too); st: the places a character has of their own -> strips (name, colour, top corners, bottom corners) in skin pixels, x to the picture's right, y up from the chin"""
+def face(kind,L,gz=(0,0),bl=0,st=None,hang=0):
+    """kind 'girl', 'woman' or 'boy' (men too); st: the places a character has of their own; hang: a lid that is down but still leaves the eye under it -> strips (name, colour, top corners, bottom corners) in skin pixels, x to the picture's right, y up from the chin"""
     p=Pen(); girl=kind=='girl'; gx,gy=gz; Gz=1.0 if girl else 1.16; Gx,Gy=(1.97,2.32) if girl else (2.08,3.05); Ky,Kz=(.74,1.) if girl else (1.02,.85); W=1. if girl else .8; lash=0
     if st: (Gx,Gy,Gz,W),(_,Ky,Kz,lash)=st['G'],st['K']
     woman=kind=='woman'; hx,hy=(1.06*Gz,.84*Gz) if girl else (1.08*Gz,.94*Gz)
     lid=float(np.clip(max(L['lid'],bl)+max(0,-gy)*.14*(1-max(L['lid'],bl)),-.2 if girl else 0,1)); low,sl,ir=L['low'],L['sl'],L['ir']; by=L['by']-bl*.08+gy*.08; br=L['br']; mw,mh,mc,sm=L['mw'],L['mh'],L['mc'],L['sm']; gr=L['gr']; wv=max(L['wv'],L['fg'] if mh>.5 else 0) if girl else L['fg']*.6
     for s,n in ((-1,'R'),(1,'L')):
         l=mix(lid,1,L['wk']) if girl and s<0 else lid; cu=0 if girl else (L['cu'] if L['lid']>.8 else -.4)
-        lidY=lambda x: mix(hy,-hy*.5,l)-sl*np.clip(x/hx,-1.25,1.25)*hy*.8+(0 if girl else .34*cu*l*(l>=.75)*(1-np.clip(x/hx,-1.25,1.25)**2)); yB=-hy+low*hy*1.1; op=float(ss(.02,.1,1-l)); cx,cy=s*Gx,Gy
+        lidY=lambda x: mix(hy,-hy*.5,l)-sl*np.clip(x/hx,-1.25,1.25)*hy*.8+(0 if girl else .34*cu*l*(l>=.75)*(1-np.clip(x/hx,-1.25,1.25)**2)); yB=-hy+low*hy*1.1; op=1. if hang else float(ss(.02,.1,1-l)); cx,cy=s*Gx,Gy
         def part(name,col,x0,x1,y0,y1):
             x=np.clip(np.linspace(x0,x1,5),-hx,hx); T=yB+np.maximum(lidY(x)-yB,0)*op; p.strip(name+n,col,s*x+cx,cy+np.clip(y1,yB,T),cy+np.clip(y0,yB,T))
         part('white','white',-hx,hx,-9,9)
@@ -41,7 +41,7 @@ def face(kind,L,gz=(0,0),bl=0,st=None):
             part('pupil','pupil',qx-rx*.6,qx+rx*.6,qy-ry*.6,qy+ry*.6)
         else:
             qx=-.04*Gz+gx*s*.34*Gz; qy=.06*Gz+gy*.22*Gz; (rx,ry),(px,py)=((.54*ir*Gz,.72*ir*Gz),(.52,.54)) if woman else ((.64*ir*Gz,.8*ir*Gz),(.62,.66)); part('irisM','irisM',qx-rx,qx+rx,qy-ry,qy+ry); part('pupil','pupil',qx-rx*px,qx+rx*px,qy+.1*ry-ry*py,qy+.1*ry+ry*py)
-        on=1. if 1-l>=.12 else 0.
+        on=1. if hang or 1-l>=.12 else 0.
         for k,(a,b,t) in enumerate(((-hx,hx*.55,.03),(hx*.55,hx*1.12,.055))): x=np.array([a,b]); p.strip(f'low{k}{n}','ink',s*x+cx,cy+yB-.02+t*on,cy+yB-.02-t*on)
         bar(p,'lash'+n,s,cx,cy,lambda x:lidY(x)+.08,-hx*1.1,hx*1.16,.25*mix(.8,1,W) if girl and st else .24 if girl else .3*mix(.8,1,W))
         bar(p,'brow'+n,s,cx,cy,lambda x:hy+(.52 if girl else .66)+by*.55-br*.75*x/Gz,-hx*1.02,(1.2 if s>0 else 1.6) if girl else hx*1.22,.21 if girl else .3*mix(.85,1,W))
@@ -82,14 +82,14 @@ def face(kind,L,gz=(0,0),bl=0,st=None):
     p.strip('shade','shade',np.array([-4,4.]),8.,mix(8.,Gy+.1,min(1,L['sh']))); return p.S
 
 EYES = ('white', 'iris', 'pupil', 'low', 'lash', 'brow')
-def painted(look, L, bl=0, half=0, brows=0):
+def painted(look, L, bl=0, half=0, brows=0, hang=0):
     """Minecraft eyes stay on the skin. A lid of skin comes down over them, as in engine/eyes.js, with one lash line when they are shut; the mouth is the drawn one. Brows have no thickness until they are asked for: the film draws none here."""
     p = Pen(); (cx, cy, w, _), (y0, y1, y2, _) = look['line'], look['box']; lid = max(L['lid'], bl); shut = lid >= .62; half = half or (.4 <= lid and y1 - y0 > 1.5)
     if w > .1:
         for s, n in ((-1, 'R'), (1, 'L')):
             x = np.array([-w - .04, w + .04]); u = np.linspace(-1.02, 1.02, 9); c = cy + .34 * L['cu'] * (1 - u * u) - L['sl'] * u * .8; e = np.full(9, y1)
             p.strip('lid' + n, 'skin', s * x + s * cx, y2 + .04 if shut else y1 + .04, y0 - .04 if shut else max(y0 + 1, (y0 + y1) / 2 if y1 - y0 < 1.5 else 0) if half else y1 + .04)
-            p.strip('line' + n, 'lash', s * u * w + s * cx, c + .13 if shut else e, c - .13 if shut else e)
+            c = 0 * c + y0 if hang else c; p.strip('line' + n, 'lash', s * u * w + s * cx, c + .13 if shut else e, c - .13 if shut else e)
             x = np.linspace(-w * 1.05, w * 1.15, 5); y = y2 + .42 + L['by'] * .5 - L['br'] * .75 * x; p.strip('brow' + n, 'ink', s * x + s * cx, y + .15 * brows, y - .15 * brows)
     if look['mouth']: p.S += [s for s in face(look['mouth'], L, st=look) if not s[0].startswith(EYES)]
     return p.S
@@ -123,7 +123,7 @@ def face_sliders():
         who = A.name.removesuffix(' skeleton'); mine = [o for o in bpy.data.objects if o.parent == A]; look = WHO[who].look if who in WHO else None; kind = look and look['style']
         old = [o for o in mine if o.name.split('.')[0] == f'{who} face']
         if not kind or not old: continue  # painted eyes, or exported before there were sliders
-        paint_ = kind == 'painted'; draw = (lambda L, gz=(0, 0), bl=0, **k: painted(look, L, bl, **k)) if paint_ else lambda L, gz=(0, 0), bl=0: [s for s in face(kind, L, gz, bl, look) if look.get('mouth', 1) or s[0].startswith((*EYES, 'shade'))]  # Minecraft expressions: the mouth is on the skin
+        paint_ = kind == 'painted'; draw = (lambda L, gz=(0, 0), bl=0, **k: painted(look, L, bl, **k)) if paint_ else lambda L, gz=(0, 0), bl=0, **k: [s for s in face(kind, L, gz, bl, look, **k) if look.get('mouth', 1) or s[0].startswith((*EYES, 'shade'))]  # Minecraft expressions: the mouth is on the skin
         lay = {}
         for o in old: lay.setdefault(round(o.location.z, 4), []).append(o)
         z0, z1 = min(lay), max(lay); K0 = MOOD['neutral']; base = draw(K0); names = [s[0] for s in base]; depth = lambda s: 0 if s[0].startswith('white') or s[0] == 'rim' else 1 if s[0].startswith('iris') or s[0] in ('inside', 'teeth') else 2 if s[0].startswith('pupil') or s[0] in ('tongue', 'teethT') or s[0].startswith(('fang', 'gum', 'lid')) else 4 if s[0] == 'shade' else 3
@@ -142,8 +142,12 @@ def face_sliders():
         def add(name, S): b = q.shape_key_add(name=name, from_mix=False); b.value = 0; b.data.foreach_set('co', pts(S).ravel())
         for m in SHOWN if not paint_ or look['mouth'] else (): add(m.capitalize(), draw(MOOD[m]))
         shut = lambda S, who='RL': [(a, c, t - [0, .32 if kind == 'boy' else .24], b) if a.startswith(('white', 'iris', 'pupil')) and a[-1] in who else (a, c, t, b) for a, c, t, b in S]  # a little further than shut, for eyes that were wide open
-        add('Blink', shut(draw({**K0, 'cu': 0 if paint_ else MOOD['blink']['cu']}, bl=1)))
-        if kind == 'girl': add('Wink', shut(draw({**K0, 'wk': 1}), 'R'))
+        def lid(name, L, who='RL', **k):
+            """The lid stays on the eye all the way down; only the last tenth shuts it, by a second key that follows the first by itself."""
+            down, end = draw(L, hang=1, **k), shut(draw(L, **k), who); add(name, down); add(name + ' end (moves by itself)', [(a, c, t0 + t2 - t1, b0 + b2 - b1) for (a, c, t0, b0), (_, _, t1, b1), (_, _, t2, b2) in zip(base, down, end)])
+            d = KEY.key_blocks[-1].driver_add('value').driver; d.type = 'SCRIPTED'; v = d.variables.new(); v.name = 'lid'; v.targets[0].id_type = 'KEY'; v.targets[0].id = KEY; v.targets[0].data_path = f'key_blocks["{name}"].value'; d.expression = 'max(0, lid * 10 - 9)'
+        lid('Blink', {**K0, 'cu': 0 if paint_ else MOOD['blink']['cu']}, bl=1)
+        if kind == 'girl': lid('Wink', {**K0, 'wk': 1}, 'R')
         if paint_: add('Half closed', draw(K0, half=1)); add('Show brows', draw(K0, brows=1))
         for nm, g in () if paint_ else (('Look left', (1, 0)), ('Look right', (-1, 0)), ('Look up', (0, 1)), ('Look down', (0, -1))): add(nm, draw(K0, g))
         for nm, d in (('Brows up', {'by': .45}), ('Brows down', {'by': -.36}), ('Brows worried', {'br': .36}), ('Brows angry', {'br': -.36})): add(nm, draw({**K0, **d}))
