@@ -35,6 +35,7 @@ What makes these films work, and the mistakes that cost the most time. Read it b
 ## Fights
 - Real speed. A swing takes .15 to .3 s, a wind-up .25 to .5 s. Add time only where the bodies are nearly still (`tempo`), never by slowing a blow.
 - The end of each move starts the next. Set `smooth: 1` so a passing pose is passed and not stopped at.
+- Somebody who is knocked down slides a little. Name that moment in the bout, `skid: { hero: [[5.5, 6]] }`, or the feet stay where they touched the floor and hurry after the body: it looks like a twitch in the leg. End it when the body has stopped.
 - Fighters stand 1.7 to 2.3 blocks apart with the blades between the faces. A head is a quarter to a third of the picture height.
 - `clips` prints MISS when blades do not touch. Move the keys closer until it is quiet.
 - One idea per shot. If the viewer cannot follow who does what, there are too many cuts.
