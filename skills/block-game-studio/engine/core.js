@@ -47,7 +47,7 @@ const CUT = ['leaf', 'sleaf', 'fern', 'glass', 'torch', 'short_grass', 'poppy', 
 const matCache = {}; export const blockMat = n => { if (matCache[n]) return matCache[n]; const m = matCache[n] = newBlock(n); if (LEAVES.includes(n)) Object.assign(m.defines, { LEAFY: 1, LEAF_FILL: 1 }); return m; }, newBlock = n => new THREE.MeshStandardMaterial({ map: tex(n), vertexColors: true, roughness: .95, ...(CUT.includes(n) ? { alphaTest: .4, side: THREE.DoubleSide } : {}) }), LEAVES = ['leaf', 'sleaf', 'cherry_leaves'];
 const FACES = { grass: ['grassSide', 'grassTop', 'dirt'], log: ['log', 'logTop', 'logTop'], birch_log: ['birch_log', 'birch_log_top', 'birch_log_top'], cherry_log: ['cherry_log', 'cherry_log_top', 'cherry_log_top'], hay: ['hay_block_side', 'hay_block_top', 'hay_block_top'], slog: ['slog', 'slogTop', 'slogTop'], path: ['dirt_path_side', 'dirt_path_top', 'dirt'], shelf: ['bookshelf', 'plank', 'plank'], craft: ['craftF', 'craftT', 'plank'], furnace: ['furnF', 'furnT', 'furnT'], tnt: ['tnt_side', 'tnt_top', 'tnt_bottom'] };
 /** The texture a block breaks into. */
-export const chipTex = t => t === 'grass' || t === 'path' ? 'dirt' : t === 'glass' ? 'white' : FACES[t]?.[0] || t; // splinters of glass are pale: they have no see-through part
+export const chipTex = t => t === 'grass' || t === 'path' ? 'dirt' : FACES[t]?.[0] || t;
 /** Two crossed planes, like every small plant in the game. */
 export function plantGeo() { const g = new THREE.BufferGeometry(), p = [], n = [], u = [], i = []; for (const [a, b] of [[-.45, -.45], [-.45, .45]]) { const s = p.length / 3; p.push(a, 0, b, -a, 0, -b, -a, .9, -b, a, .9, b); for (let k = 0; k < 4; k++) n.push(0, 1, 0); u.push(0, 0, 1, 0, 1, 1, 0, 1); i.push(s, s + 1, s + 2, s, s + 2, s + 3, s + 2, s + 1, s, s + 3, s + 2, s); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(i); return g; }
 export const plantMat = n => { const m = new THREE.MeshStandardMaterial({ map: tex(n), alphaTest: .4, roughness: 1 }); m.defines.LEAFY = 1; return m; };
@@ -67,7 +67,7 @@ export class Voxels {
     for (const [k, t] of this.m) {
       const [x, y, z] = k.split(',').map(Number);
       DIR.forEach((d, di) => {
-        const [nx, ny, nz] = d.n; if (this.has(x + nx, y + ny, z + nz)) return;
+        const [nx, ny, nz] = d.n; const by = this.m.get(`${x + nx},${y + ny},${z + nz}`); if (by && (!/glass/.test(by) || /glass/.test(t))) return; // behind a window the side of the wall is seen
         const f = FACES[t], name = f ? (di === 2 ? f[1] : di === 3 ? f[2] : f[0]) : t;
         const b = B[name] ??= { p: [], n: [], u: [], c: [], i: [] }, s = b.p.length / 3, ao = [];
         d.c.forEach((c, ci) => {
@@ -186,11 +186,11 @@ const EYES = { cat: [[[5, 6], [6, 6], [8, 6], [9, 6]], [112, 62, 26]], chicken: 
   creeper: [[[9, 11], [10, 11], [13, 11], [14, 11]], [28, 74, 24], [[9, 10], [10, 10], [13, 10], [14, 10]]], golem: [[[9, 14], [10, 14], [13, 14], [14, 14]], [104, 72, 58], [[9, 13], [10, 13], [13, 13], [14, 13]]] };
 let blinkers = 0;
 function mobEyes(kind, w, h, get) { // get(x, y): the pixel with open eyes
-  const [low, lash, up = []] = EYES[kind], on = (l, x, y) => l.some(q => q[0] === x && q[1] === y), shut = pixTex(w, h, (x, y) => on(low, x, y) ? [...lash, 255] : on(up, x, y) ? get(11, y) : get(x, y)); shut.generateMipmaps = false; shut.minFilter = THREE.NearestFilter; return shut;
+  const [low, lash, up = []] = EYES[kind], on = (l, x, y) => l.some(q => q[0] === x && q[1] === y), shut = pixTex(w, h, (x, y) => on(low, x, y) ? [...lash, 255] : on(up, x, y) ? get(11, y) : get(x, y)); shut.generateMipmaps = false; shut.minFilter = THREE.NearestFilter; shut.name = 'entity/' + kind; return shut;
 }
 const blinker = () => { const off = (blinkers++ * 1.37) % 3; return (t, shut) => shut === undefined ? (t + off) % 4.3 > 4.16 : shut > .5; };
 export function chicken() {
-  const wink = blinker(), closed = mobEyes('chicken', 64, 32, (x, y) => px('entity/chicken/temperate_chicken', x, y)), g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ map: pixTex(64, 32, (x, y) => px('entity/chicken/temperate_chicken', x, y)), roughness: .9, alphaTest: .3, side: THREE.DoubleSide }), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32);
+  const wink = blinker(), closed = mobEyes('chicken', 64, 32, (x, y) => px('entity/chicken/temperate_chicken', x, y)), g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ map: pixTex(64, 32, (x, y) => px('entity/chicken/temperate_chicken', x, y)), roughness: .9, alphaTest: .3, side: THREE.DoubleSide }), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32); mat.map.name = 'entity/chicken';
   const open = mat.map, b = joint(g, 0, 5, 0), torso = at(B(6, 8, 6, 0, 9), 0, 3, 0); torso.rotation.x = PI2; b.add(torso);
   const wing = [-1, 1].map(s => { const j = joint(b, s * 3, 6, 0); j.add(at(B(1, 4, 6, 24, 13), s * .5, -2, 0)); return j; });
   const h = joint(b, 0, 4, 4); h.add(at(B(4, 6, 3, 0, 0), 0, 3, .5), at(B(4, 2, 2, 14, 0), 0, 3, 3), at(B(2, 2, 2, 14, 4), 0, 1, 2));
@@ -211,7 +211,7 @@ export function lantern(col = '#ffb347') {
 }
 
 // ---------- more mobs and props, all with the game's own model sizes ----------
-const mobMat = (n, w, h) => { const t = pixTex(w, h, (x, y) => px(n, x, y)); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; return new THREE.MeshStandardMaterial({ map: t, roughness: .9, alphaTest: .3 }); };
+const mobMat = (n, w, h) => { const t = pixTex(w, h, (x, y) => px(n, x, y)); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; t.name = n; return new THREE.MeshStandardMaterial({ map: t, roughness: .9, alphaTest: .3 }); };
 export function creeper() {
   const g = new THREE.Group(), mat = mobMat('entity/creeper/creeper', 64, 32), open = mat.map, wink = blinker(), closed = mobEyes('creeper', 64, 32, (x, y) => px('entity/creeper/creeper', x, y)), B = (w, h, d, u, v) => mcBox(w, h, d, u, v, mat, 64, 32), root = new THREE.Group(); g.add(root);
   const body = joint(root, 0, 6, 0); body.add(at(B(8, 12, 4, 16, 16), 0, 6, 0)); body.children[0].scale.x = .985; /* a hair narrower than the head: with a bowed head the sides would lie in one plane and shimmer */ const head = joint(body, 0, 12, 0); head.rotation.order = 'YXZ'; head.add(at(B(8, 8, 8, 0, 0), 0, 4, 0));
@@ -252,7 +252,7 @@ export function cat() {
 /** Two-block door, hinged on its left edge at the group origin. open 0..1 swings it inwards (towards -z). */
 /** The game's iron golem. crack 0..3 picks the damage texture. Sits, bows, holds things. */
 export function golem() {
-  const g = new THREE.Group(), src = n => n ? 'entity/iron_golem/iron_golem_crackiness_' + n : null, skin = n => (x, y) => { const c = n && px(src(n), x, y); return c && c[3] > 40 ? c : px('entity/iron_golem/iron_golem', x, y); }, wink = blinker(), CL = [null, 'low', 'medium', 'high'].map(n => mobEyes('golem', 128, 128, skin(n))), T = [null, 'low', 'medium', 'high'].map(n => { const t = pixTex(128, 128, skin(n)); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; return t; });
+  const g = new THREE.Group(), src = n => n ? 'entity/iron_golem/iron_golem_crackiness_' + n : null, skin = n => (x, y) => { const c = n && px(src(n), x, y); return c && c[3] > 40 ? c : px('entity/iron_golem/iron_golem', x, y); }, wink = blinker(), CL = [null, 'low', 'medium', 'high'].map(n => mobEyes('golem', 128, 128, skin(n))), T = [null, 'low', 'medium', 'high'].map(n => { const t = pixTex(128, 128, skin(n)); t.generateMipmaps = false; t.minFilter = THREE.NearestFilter; t.name = 'entity/golem'; return t; });
   const mat = new THREE.MeshStandardMaterial({ map: T[0], roughness: .72, metalness: .12, alphaTest: .3 }), B = (w, h, d, u, v, gr = 0) => { const m = mcBox(w, h, d, u, v, mat, 128, 128, gr); m.userData.box ??= [(w / 2 + gr) * PX, (h / 2 + gr) * PX, (d / 2 + gr) * PX]; return m; }, root = new THREE.Group(); g.add(root); g.userData.mob = 1;
   const torso = joint(root, 0, 13, 0); torso.add(at(B(18, 12, 11, 0, 40), 0, 14, .5), at(B(9, 5, 6, 0, 70, .5), 0, 5.5, 0), at(B(8, 4, 5, 0, 71), 0, 1.4, 0));
   const head = joint(torso, 0, 18, 2); head.rotation.order = 'YXZ'; head.add(at(B(8, 10, 8, 0, 0), 0, 7, 1.5), at(B(2, 4, 2, 24, 0), 0, 3, 6.5));
@@ -279,10 +279,12 @@ export function torch() {
     wall(bx, by, bz, fx, fz, lit = 1) { api.set(bx + .5 + fx * .5, by + 3.5 * PX, bz + .5 + fz * .5, lit); g.quaternion.setFromAxisAngle(V(fz, 0, -fx), Math.PI / 8); g.userData.anchor = V(-fx * .06, .02, -fz * .06); return api; },
     set(x, y, z, lit = 1, tz = 0, tx = 0) { g.visible = true; g.position.set(x, y, z); g.rotation.set(tz, 0, tx); fl.visible = lit > 0; m.material.color.setScalar(lit ? 1.1 : .22); return api; } }; return api;
 }
-/** A flat item sprite with thickness, like items held in the game. */
-export function item(n, size = .6) {
+/** A flat item sprite with thickness, like items held in the game. part: only one of its separate pieces, counted from the left (flint and steel: 0 the steel, 1 the flint), so that each can lie in its own hand. */
+export function item(n, size = .6, part) {
   const d = IMG[n], g = new THREE.Group(), s = size / 16, cells = [], op = (x, y) => x >= 0 && y >= 0 && x < 16 && y < 16 && px(n, x, y)[3] > 100; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (op(x, y)) cells.push([x, y, px(n, x, y)]);
-  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial({ roughness: .8 }), cells.length), o = new THREE.Object3D(), c = new THREE.Color(); cells.forEach(([x, y, p], i) => { o.position.set((x - 7.5) * s, (7.5 - y) * s, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setRGB(p[0] / 255, p[1] / 255, p[2] / 255, THREE.SRGBColorSpace)); });
+  let cx = 7.5, cy = 7.5; if (part !== undefined) { const id = new Map(), all = cells.splice(0), K = (x, y) => y * 16 + x; let n_ = 0; for (const [x, y] of [...all].sort((a, b) => a[0] - b[0])) if (!id.has(K(x, y))) { const go = [[x, y]]; while (go.length) { const [a, b] = go.pop(); if (id.has(K(a, b)) || !op(a, b)) continue; id.set(K(a, b), n_); go.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); } n_++; }
+    cells.push(...all.filter(([x, y]) => id.get(K(x, y)) === Math.min(part, n_ - 1))); const mid = i => (Math.min(...cells.map(c => c[i])) + Math.max(...cells.map(c => c[i]))) / 2; cx = mid(0); cy = mid(1); }
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial({ roughness: .8 }), cells.length), o = new THREE.Object3D(), c = new THREE.Color(); cells.forEach(([x, y, p], i) => { o.position.set((x - cx) * s, (cy - y) * s, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setRGB(p[0] / 255, p[1] / 255, p[2] / 255, THREE.SRGBColorSpace)); });
   m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); return { g, set(p, rx = 0, ry = 0, rz = 0, k = 1) { g.visible = true; g.position.copy(p); g.rotation.set(rx, ry, rz); g.scale.setScalar(k); return this; } };
 }
 export function cakeBlock() {

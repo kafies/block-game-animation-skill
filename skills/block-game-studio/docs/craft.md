@@ -1,6 +1,6 @@
 # Craft notes
 
-What makes these films work, and the mistakes that cost the most time. Read it before writing a story and again before showing a storyboard.
+What makes these films work, and the mistakes that cost the most time. Read it before writing a story and again before showing a storyboard. `techniques.md` explains the harder things; look up only the section you need.
 
 ## Story
 - One bond, shown by a small act that repeats. Then the act happens with nobody there. Then somebody gives it back.
@@ -48,11 +48,26 @@ What makes these films work, and the mistakes that cost the most time. Read it b
 - Glowing eyes and lamps wash out faces above strength 2. Pale lamps keep clothes their colour; orange lamps do not.
 - Rain is a mood, not a curtain: `rain` .45, `wet` .1, rain sound .17 to .19.
 
+## Explosions and debris
+- When a scene is there to show an effect, the effect is the main thing: give it the longest shot, from outside, and keep the others short.
+- Order: quiet, flash, fire, flying stones, dust, thinner dust, the damage clearly visible. Too much dust hides the hole.
+- Match the damage to the charge. A creeper opens a corner; it neither scratches the house nor flattens it.
+- Debris must lie on something. Look for pieces that hang in the air after what carried them has moved.
+- Wood and stone break loose as whole blocks and never vanish while a building falls. Only what is right beside the charge is destroyed. Stone is tougher than wood.
+- Glass breaks into small bits that are gone at once. Nothing stays on the floor. Walls beside a window need their side faces, or one sees through them.
+- Keep the game's numbers: a creeper walks about 2.7 blocks a second, stops, then hisses for 1.5 seconds; lit TNT takes 4.
+
+## Sunbeams
+- A soft, warm, hazy beam looks more like cinema than an exact one, which burns out. Take from real light what helps: parallel rays, a beam in the shape of the hole, a dark shaft behind whoever stands in it.
+- Whoever comes out of the dark holds a hand up against the light. The hand sits at the brow and never cuts into the face; look at it coming down picture by picture.
+- A squint is not pain: blend `tender` with `blink`. `pain` and `grit` pull brows and mouth down and look angry.
+
 ## World
 - Never show an edge. Use `Land` and a fog between .0019 and .004 outdoors; mountains 250 to 620 blocks away.
 - Look under buildings and bridges in every wide shot. Piers must reach the ground.
 - Keep plants out of the way of cameras and feet with the rule given to `meadow`.
 - A key object must not stand among copies of itself.
+- A building must show from outside what it is: battlements, a roof, windows, pillars. A plain stone box says nothing.
 
 ## Sound
 - Music carries a wordless film. End on the song's own ending or fade over 2 to 3 seconds; never cut inside a phrase.

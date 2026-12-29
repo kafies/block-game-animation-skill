@@ -56,8 +56,10 @@ function nearest(n, find) {
   const b = find(to); if (!b || n !== 'block/cherry_leaves') return b;
   const p = decode(b); for (let i = 0; i < p.data.length; i += 4) for (const [k, c] of [255, 190, 222].entries()) p.data[i + k] = Math.min(255, p.data[i + k] * 1.6) * c / 255; return encode(p); // leaves are grey in the game's files
 }
-/** Pieces of the big sheets that were cut up later: the note among the particles, the hearts among the icons. */
-const PIECES = { 'particle/note': ['particle/particles', 0, 32, 8, 8, 128], 'gui/sprites/hud/heart/container': ['gui/icons', 16, 0, 9, 9, 256], 'gui/sprites/hud/heart/full': ['gui/icons', 52, 0, 9, 9, 256], 'gui/sprites/hud/heart/half': ['gui/icons', 61, 0, 9, 9, 256], 'gui/sprites/hud/crosshair': ['gui/icons', 0, 0, 15, 15, 256] };
+/** Pieces of the big sheets that were cut up later: the note among the particles, hearts, food and the bars among the icons. */
+const PIECES = { 'particle/note': ['particle/particles', 0, 32, 8, 8, 128], 'gui/sprites/hud/heart/container': ['gui/icons', 16, 0, 9, 9, 256], 'gui/sprites/hud/heart/full': ['gui/icons', 52, 0, 9, 9, 256], 'gui/sprites/hud/heart/half': ['gui/icons', 61, 0, 9, 9, 256], 'gui/sprites/hud/crosshair': ['gui/icons', 0, 0, 15, 15, 256],
+  'gui/sprites/hud/heart/container_blinking': ['gui/icons', 25, 0, 9, 9, 256], 'gui/sprites/hud/heart/full_blinking': ['gui/icons', 70, 0, 9, 9, 256], 'gui/sprites/hud/heart/half_blinking': ['gui/icons', 79, 0, 9, 9, 256], 'gui/sprites/hud/food_empty': ['gui/icons', 16, 27, 9, 9, 256], 'gui/sprites/hud/food_full': ['gui/icons', 52, 27, 9, 9, 256], 'gui/sprites/hud/food_half': ['gui/icons', 61, 27, 9, 9, 256],
+  'gui/sprites/hud/experience_bar_background': ['gui/icons', 0, 64, 182, 5, 256], 'gui/sprites/hud/experience_bar_progress': ['gui/icons', 0, 69, 182, 5, 256], 'gui/sprites/hud/hotbar': ['gui/widgets', 0, 0, 182, 22, 256], 'gui/sprites/hud/hotbar_selection': ['gui/widgets', 0, 22, 24, 23, 256] };
 /** Copies a w x h piece of one picture into another; to(x, y) says where each pixel goes. */
 const put = (from, sx, sy, w, h, into, dx, dy, to = (x, y) => [x, y]) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [a, b] = to(x, y), i = ((sy + y) * from.width + sx + x) * 4; into.data.set(from.data.subarray(i, i + 4), ((dy + b) * into.width + dx + a) * 4); } };
 const blank = (width, height) => ({ width, height, data: new Uint8Array(width * height * 4) });

@@ -22,7 +22,7 @@ def part(a, b): return compile(SRC[SRC.index(a) if a else 0:SRC.index(b)], 'rend
 sys.argv = ['x', '--', os.path.join(CY, SHOTS[0][1]), *REST]
 exec(part('', '\ncount = 0'), globals())
 opt = types.FunctionType(opt.__code__, {**globals(), 'A': tuple(A)}, 'opt')  # keeps its own copy of the settings
-for d in ('faces', 'sky', 'words', 'render'): os.makedirs(os.path.join(TO, d), exist_ok=True)
+for d in ('faces', 'words', 'render'): os.makedirs(os.path.join(TO, d), exist_ok=True)
 def link(a, b):
     """A second name for the same file: no extra room on the disk."""
     b = os.path.join(TO, b)
@@ -160,7 +160,7 @@ def collect_swarms():
         W = np.array(UP)[:3, :3] @ M[ok][:, :3, :3].transpose(0, 2, 1); p = zup(M[ok][:, 3, :3]); s = np.linalg.norm(W, axis=1); R = W / np.maximum(s, 1e-12)[:, None]; neg = np.linalg.det(R) < 0; s[neg, 0] *= -1; R[neg, :, 0] *= -1
         c = arr(w['c'], 3)[ok] if w.get('c') else np.ones((len(p), 3)); v = zup(arr(w['v'], 3)[ok]) if not fire else np.zeros((len(p), 3)); Q.P.append((np.full(len(p), FIRST + w['f'] + 1, np.int32), p, np.array([Matrix(r.tolist()).to_quaternion()[:] for r in R], np.float32), s, c, v))
 PRE = {}
-for FIRST, s, n in SHOTS: load(s); rig_load(); collect(); collect_swarms(); PRE[s] = {k: J.get(k) for k in ('lights', 'cams', 'heads', 'storms', 'storm', 'rifts', 'halos', 'snows', 'rift')}; PRE[s]['spray'] = [arr(r) for r in J['spray']]; PRE[s]['flakes'] = arr(J.get('flakes'), 4); BX = J.get('storm') or {}; PRE[s]['rain'], PRE[s]['drops'] = arr(BX.get('rain'), 4), arr(BX.get('drops'), 4); PRE[s]['smoke'] = (arr(BX['smoke']['q'], 4), arr(BX['smoke']['o'], 4)) if BX.get('smoke') else (None, None); print('READ', s, len(THINGS), 'things', len(LIMBS), 'limbs', flush=True)
+for FIRST, s, n in SHOTS: load(s); rig_load(); collect(); collect_swarms(); PRE[s] = {k: J.get(k) for k in ('lights', 'cams', 'heads', 'storms', 'storm', 'snows', 'beams', 'roof')}; PRE[s]['spray'] = [arr(r) for r in J['spray']]; PRE[s]['flakes'] = arr(J.get('flakes'), 4); BX = J.get('storm') or {}; PRE[s]['rain'], PRE[s]['drops'] = arr(BX.get('rain'), 4), arr(BX.get('drops'), 4); PRE[s]['smoke'] = (arr(BX['smoke']['q'], 4), arr(BX['smoke']['o'], 4)) if BX.get('smoke') else (None, None); print('READ', s, len(THINGS), 'things', len(LIMBS), 'limbs', flush=True)
 
 # ---------------------------------------------------------------- bodies
 def nodes(name, sockets):
@@ -216,6 +216,8 @@ for T in THINGS.values():
     colours(q, T.CF, T.C); shown_in(q, T.runs)
 
 # ---------------------------------------------------------------- faces: a numbered picture for every look; the number is the track
+for q in bpy.data.objects:  # painted on the skin: no shadow of their own
+    if q.type == 'MESH' and len(q.data.materials) and q.data.materials[0] in [e[1] for e in FACE]: q.visible_shadow = False
 LOOKS = {}
 for first, m, a, b, fr in FACE:
     shot = next(s for f, s, _ in SHOTS if f == first); DIR = os.path.join(CY, shot); F, V = [], []
@@ -233,19 +235,18 @@ if WHO: own = dict(globals()); exec(compile(open(os.path.join(HERE, 'faces.py'),
 # ---------------------------------------------------------------- camera, light and air: what render.py sets for each picture becomes a track
 load(SHOTS[0][1]); exec(part('# ---------------------------------------------------------------- the sea', '# ---------------------------------------------------------------- camera'), globals())
 cd = bpy.data.cameras.new('camera'); cam = bpy.data.objects.new('camera', cd); COL.objects.link(cam); S.camera = cam; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.clip_start = .03; cd.clip_end = 1500; cam.rotation_mode = 'QUATERNION'; cd.dof.use_dof = True; cd.dof.aperture_fstop = float(opt('fstop', 1.6))
-J['rifts'] = next((p['rifts'] for p in PRE.values() if any(p['rifts'] or [])), []); J['halos'] = next((p['halos'] for p in PRE.values() if any(p['halos'] or [])), [])
 exec(part('# ---------------------------------------------------------------- things that live', '# ---------------------------------------------------------------- grade'), globals()); exec(part('# ---------------------------------------------------------------- grade', "print('SCENE'"), globals())
 DUST = {}; NOW = 0
 def quads(name, C4, mat, att={}, uv=True, vel=None): DUST.setdefault(name, (mat, []))[1].append((NOW, C4, att)); return types.SimpleNamespace()
-SKY, HP = globals().get('RP'), globals().get('HP'); RP = RQ = DQ = None; at = lambda l, i: l[i] if i < len(l) else None; SW = {}; FACES.clear(); arr_ = arr
+RQ = DQ = None; at = lambda l, i: l[i] if i < len(l) else None; SW = {}; FACES.clear(); arr_ = arr
 class Box:
     """Numbers that are read already."""
     def __init__(b, a): b.a = a
 def arr(r, w=None): return r.a.reshape(-1, w or 1) if isinstance(r, Box) else arr_(r, w)
-POOL = [q for _, q in FL]; LAMPS = [SUN, RIM, FILL, *PTS, *POOL]; PROPS = ('hor', 'top', 'T', 'sund', 'sunc', 'disc', 'cloud', 'stars', 'flash', 'fogk', 'skyc', 'gnd'); LOG = {}; LF = []; SNOW = []; WET = []; CAMF, CAMV = [], []; last = None; skyruns = []; halo = []
+POOL = [q for _, q in FL]; LAMPS = [SUN, RIM, FILL, *PTS, *POOL]; PROPS = ('hor', 'top', 'T', 'sund', 'sunc', 'disc', 'cloud', 'stars', 'flash', 'fogk', 'skyc', 'gnd'); LOG = {}; LF = []; SNOW = []; WET = []; CAMF, CAMV = [], []; last = None
 def log(k, v): LOG.setdefault(k, []).append(list(v) if hasattr(v, '__len__') else [float(v)])
 for FIRST, s, n in SHOTS:
-    p = PRE[s]; J = {**p, 'geos': {}, 'mats': {}, 'spray': [Box(r) if r is not None and len(r) else None for r in p['spray']]}; N = n; ST = p['storms']; HALOS = p['halos'] or []; BX = p['storm'] or {}; SQ, SO = p['smoke']; mid = np.array([l['foc'] for l in p['lights']]).mean(0)
+    p = PRE[s]; J = {**p, 'geos': {}, 'mats': {}, 'spray': [Box(r) if r is not None and len(r) else None for r in p['spray']]}; N = n; ST = p['storms']; BX = p['storm'] or {}; SQ, SO = p['smoke']; mid = np.array([l['foc'] for l in p['lights']]).mean(0)
     fires = [f for f in (ST[0]['fires'] if ST else []) if math.hypot(f[0] - mid[0], f[2] - mid[2]) < 24]
     while len(POOL) < len(fires): q = lamp(f'fire{len(POOL)}', 'POINT', shadow_soft_size=.3, color=(1, .43, .13)); q.visible_camera = q.visible_glossy = False; POOL.append(q); LAMPS.append(q); [LOG.setdefault(q.name + a, []).extend([b] * len(LF)) for a, b in ((' on', [0.]), (' loc', [0.] * 3), (' rot', [1., 0., 0., 0.]), (' col', [1., .43, .13]), (' en', [0.]))]
     for q in POOL: q.hide_render = True
@@ -255,30 +256,20 @@ for FIRST, s, n in SHOTS:
         NOW = FIRST + i + 1; frame(i); LF.append(NOW)
         for k in PROPS: log(k, S[k])
         log('lens', cd.lens); log('focus', cd.dof.focus_distance); log('fade', FADE.inputs[2].default_value[:])
+        log('spread', RIM.data.spread)
         for q in LAMPS: log(q.name + ' on', not q.hide_render); log(q.name + ' loc', q.location[:]); log(q.name + ' rot', q.rotation_quaternion[:]); log(q.name + ' col', q.data.color[:]); log(q.name + ' en', q.data.energy)
         if ST and ST[i]['rain'] > 0: w = ST[i]; WET.append((NOW, w['T'], w['rain'], w['soft'], *w['gap']))
-        h = at(HALOS, i)
-        if h: halo.append((NOW, HP.matrix_basis.copy(), HP.color[:]))
-        r = at(p['rifts'] or [], i)
-        if r: link(os.path.join(CY, s, r), f'sky/sky_{NOW:05d}.jpg'); skyruns.append(NOW)
         w = at(p['snows'] or [], i)
         if w: SNOW.append((NOW, w['t'], w['k'], *zup(np.array(w['wind'])), *w['col']))
 tracks(cam, 'location', CAMF, np.array(CAMV)[:, :3]); tracks(cam, 'rotation_quaternion', CAMF, np.array(CAMV)[:, 3:]); cam.location = CAMV[0][:3]; cam.rotation_quaternion = CAMV[0][3:]
 tracks(cd, 'lens', LF, LOG['lens'], True); tracks(cd, 'dof.focus_distance', LF, LOG['focus'], True); tracks(t, f'nodes["{FADE.name}"].inputs[2].default_value', LF, LOG['fade'], True)
+tracks(RIM.data, 'spread', LF, LOG['spread'], True); RIM.data.spread = LOG['spread'][0][0]
 for k in PROPS: tracks(S, f'["{k}"]', LF, LOG[k], True)
 for q in LAMPS:
     on = np.array(LOG[q.name + ' on'])[:, 0] > .5
     if not on.any(): bpy.data.objects.remove(q); continue
     F = np.array(LF)[on]; get = lambda k: np.array(LOG[q.name + ' ' + k])[on]; q.location, q.rotation_quaternion, q.data.color, q.data.energy = get('loc')[0], get('rot')[0], get('col')[0], get('en')[0][0]
     tracks(q, 'location', F, get('loc'), True); tracks(q, 'rotation_quaternion', F, get('rot'), True); tracks(q.data, 'color', F, get('col'), True); tracks(q.data, 'energy', F, get('en'), True); shown_in(q, runs_of(F))
-if SKY and skyruns:
-    near = skyruns[0]; there = set(skyruns)
-    for f in range(START, STOP + 1):  # Cycles gives up on a sequence with holes: where no sky is seen lies a second name of the last one
-        if f in there: near = f
-        else: link(os.path.join(TO, 'sky', f'sky_{near:05d}.jpg'), f'sky/sky_{f:05d}.jpg')
-    im = bpy.data.images.load(os.path.join(TO, 'sky', f'sky_{skyruns[0]:05d}.jpg')); im.name = 'sky'; im.source = 'SEQUENCE'; im.colorspace_settings.name = 'Non-Color'; shown_in(SKY, runs_of(skyruns))
-    for nd in RT: nd.image = im; nd.image_user.frame_start = 1; nd.image_user.frame_duration = 100000; nd.image_user.frame_offset = 0; nd.image_user.use_auto_refresh = True
-if HP and halo: F = [h[0] for h in halo]; D = np.array([(*l, *u, *s) for l, u, s in (h[1].decompose() for h in halo)]); HP.rotation_mode = 'QUATERNION'; [tracks(HP, p, F, D[:, a:b], True) for p, a, b in (('location', 0, 3), ('rotation_quaternion', 3, 7), ('scale', 7, 10))]; HP.matrix_basis = halo[0][1]; HP.color = halo[0][2]; tracks(HP, 'color', F, [h[2] for h in halo], True); shown_in(HP, runs_of(F))
 
 # ---------------------------------------------------------------- dust, embers and flames: all pictures in one cloud, only the present one is let through
 def now_only(g, geo): return g.n('GeometryNodeDeleteGeometry', {'Geometry': geo, 'Selection': g.n('FunctionNodeCompare', {'A': g.n('GeometryNodeInputNamedAttribute', {'Name': 'frame'}, data_type='FLOAT').outputs[0], 'B': g.m('FLOOR', g.n('GeometryNodeInputSceneTime').outputs['Frame'], 0.)}, data_type='FLOAT', operation='NOT_EQUAL').outputs[0]}, domain='POINT', mode='ALL').outputs[0]
@@ -290,7 +281,7 @@ def corners(name, n, mat, uv=True): return mesh(name, np.zeros((n * 4, 3), np.fl
 for name, (mat, L) in DUST.items():
     C4 = np.concatenate([d[1] for d in L]); me = corners(name, len(C4), mat); me.vertices.foreach_set('co', zup(C4.reshape(-1, 3)).ravel()); attribute(me, 'frame', 'FLOAT', np.concatenate([np.full(len(d[1]) * 4, d[0]) for d in L]))
     for k in L[0][2]: v = [np.asarray(d[2][k]) for d in L]; v = np.concatenate([x if len(x) == len(d[1]) * 4 else np.repeat(x, 4, 0) for x, d in zip(v, L)]); attribute(me, k, 'FLOAT_VECTOR' if v.ndim > 1 else 'FLOAT', v)
-    q = thing(name, me, CE); q.modifiers.new('Now', 'NODES').node_group = TN; quiet(q); shown_in(q, runs_of(sorted({d[0] for d in L})))
+    q = thing(name, me, CE); q.modifiers.new('Now', 'NODES').node_group = TN; quiet(q); name == 'beam' and only_sun(q); shown_in(q, runs_of(sorted({d[0] for d in L})))
 for Q in SWARMS.values():
     F, p, r, s, c, v = (np.concatenate(x) for x in zip(*Q.P)); name = 'flames' if Q.fire else 'grains'; me = moved(name, p); attribute(me, 'frame', 'FLOAT', F); attribute(me, 'turn', 'QUATERNION', r); attribute(me, 'size', 'FLOAT_VECTOR', s); attribute(me, 'Col', 'FLOAT_COLOR', np.c_[c, np.ones(len(c))])
     if not Q.fire: attribute(me, 'velocity', 'FLOAT_VECTOR', v)

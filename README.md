@@ -65,7 +65,7 @@ The last line makes the 23 second starter film in `out/first-light/clip.mp4`. Fo
 
 | What | Size |
 |---|---|
-| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 135 MB) |
+| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 160 MB) |
 | After `npm install` | about 145 MB more |
 | A finished film, 1080x1920 at 60 fps | about 30 to 60 MB a minute |
 | Blender finish (experimental) | **200 to 350 MB for every shot**, plus about 0.7 GB of pictures for every minute of film |
@@ -99,7 +99,7 @@ All four are made in full mode and are in this repository as plain story files, 
 
 ### New: explosions that blow buildings apart
 
-<a href="docs/media/house-falls.mp4"><img src="docs/media/house-falls.gif" alt="A creeper blows the corner off a wooden house, then two charges bring down a stone tower that leaves a jagged ruin" width="480"></a>
+<a href="docs/media/house-falls.mp4"><img src="docs/media/house-falls.gif" alt="A creeper walks up to a wooden house and blows its front away, then two charges bring down a stone tower that leaves a jagged ruin" width="480"></a>
 
 Ask for TNT or a creeper next to a building. Blocks fly, the ground gets a crater, and what lost its support comes down.
 
@@ -112,6 +112,16 @@ Full mode only. People and mobs are not thrown by the blast yet, and small splin
 
 > [!WARNING]
 > **Explosions on a computer with 8 GB of memory are untested.** Close other programs, start with a small house and use `--jobs 1`. 16 GB should be enough: our example took 1.3 GB for a clip and 2.5 GB for the checks. Finishing in Blender needs much more, about 7 GB for our largest film, so leave it out on 8 GB.
+
+### A hole in the wall, and sunlight behind it
+
+<a href="docs/media/way-out.mp4"><img src="docs/media/way-out.gif" alt="A traveller lights TNT in a dark stone room, takes cover, and sunlight falls in through the hole" width="240"></a>
+
+One block of TNT opens a hole and the rest of the wall stays up. Light then falls in as a beam with dust in it, and only where the hole lets it through. The clip is a small example you can change: [way-out.js](skills/block-game-studio/stories/way-out.js). Full mode only.
+
+<img src="docs/media/sunbeam.jpg" alt="A traveller steps into a beam of sunlight with a hand up against it, drawn by the normal renderer and by Blender" width="480">
+
+*The same moment. Left: the normal renderer. Right: Blender.*
 
 ### Bridges that collapse with real weight
 
