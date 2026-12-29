@@ -80,7 +80,7 @@ Measured on a laptop with 32 GB and an RTX 4060:
 |---|---|
 | Checking a story | about 3.5 GB in 3 hidden browsers, also for a long fight film |
 | Rendering a film | about 3 GB for each hidden browser, up to 3 at once: 8.5 GB at most |
-| Blender finish (experimental) | about 7 GB for our largest film, and about 2 GB on the graphics card |
+| Blender finish (experimental) | 4 to 7 GB for our largest film, and 2 to 3 GB on the graphics card |
 | Blender file (experimental) | making it: up to 4.5 GB. Rendering a three-minute film from it: about 8 GB, and 2.5 GB on the graphics card |
 
 The skill looks at your free memory when it starts and runs fewer things at once if there is little, which takes longer. `--jobs 1` makes a render use a single browser. A computer with 16 GB is a good start; 8 GB is untested. Close games and other heavy programs while a film renders.

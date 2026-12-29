@@ -362,6 +362,8 @@ hs = t.nodes.new('CompositorNodeHueSat'); hs.inputs['Saturation'].default_value 
 for x, y in ((r.outputs[0], hs.inputs['Image']), (hs.outputs[0], gl.inputs[0]), (gl.outputs[0], cb.inputs['Image']), (cb.outputs[0], mx.inputs[1]), (el.outputs[0], bl.inputs[0]), (bl.outputs[0], mx.inputs[2]), (mx.outputs[0], FADE.inputs[1]), (FADE.outputs[0], out.inputs[0])): t.links.new(x, y)
 print('SCENE', len(bpy.data.objects), 'objects', count, 'triangles', N, 'frames', 'lens %.1f mm' % (18 / math.tan(math.radians(J['cams'][0]['fov'] / 2))), flush=True)
 if '--save' in A: S.frame_set(1); frame(0); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(DIR, 'scene.blend')); sys.exit()
+if '--glow' not in A:  # glowing faces stay bright and still light what stray rays reach; as sampled lights Cycles rebuilt a tree of all of them for every picture
+    for m_ in bpy.data.materials: m_.cycles.emission_sampling = 'NONE'
 OUT = os.path.abspath(opt('out', os.path.join(DIR, 'jpg'))); os.makedirs(OUT, exist_ok=True); sel = opt('frames', f'1-{N}'); FR = [int(x) for x in sel.split(',')] if ',' in sel or '-' not in sel else list(range(int(sel.split('-')[0]), min(N, int(sel.split('-')[1])) + 1))
 def inside():
     # a lens inside a block: the normal renderer looks through its walls from within, Cycles would show nothing but black. So the picture starts just behind that wall

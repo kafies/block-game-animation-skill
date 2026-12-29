@@ -216,4 +216,6 @@ The example is `stories/wall-walk.js`: three enemies on a castle wall, one after
 - Compare test pictures of every shot with the normal version: brightness of faces, dust close to the lens, black pictures, missing effects.
 - Faces that touch exactly vanish or flicker; lift one a hair.
 - Do not measure the speed while something else uses the computer.
+- What should light its surroundings needs a real lamp (`S.pts`): glowing faces shine, but Cycles does not aim at them (`emission_sampling = 'NONE'`). With that list switched on every picture took twice as long and looked the same.
+- Large see-through dust sheets close to the lens are the slowest thing to draw, two to four times a normal picture. Test one such picture before you promise a time.
 - Do not brighten every blade the same way: dark metal turns grey.
