@@ -141,7 +141,7 @@ def face_sliders():
         q.modifiers.new('No folds', 'NODES').node_group = bpy.data.node_groups.get('Face without folds') or no_folds()
         def add(name, S): b = q.shape_key_add(name=name, from_mix=False); b.value = 0; b.data.foreach_set('co', pts(S).ravel())
         for m in SHOWN if not paint_ or look['mouth'] else (): add(m.capitalize(), draw(MOOD[m]))
-        shut = lambda S, who='RL': [(a, c, t - [0, .3], b) if a.startswith(('white', 'iris', 'pupil')) and a[-1] in who else (a, c, t - [0, .2], b - [0, .2]) if a.startswith('lash') and a[-2] in who else (a, c, t, b) for a, c, t, b in S]  # a little further than shut, for eyes that were wide open
+        shut = lambda S, who='RL': [(a, c, t - [0, .32 if kind == 'boy' else .24], b) if a.startswith(('white', 'iris', 'pupil')) and a[-1] in who else (a, c, t, b) for a, c, t, b in S]  # a little further than shut, for eyes that were wide open
         add('Blink', shut(draw({**K0, 'cu': 0 if paint_ else MOOD['blink']['cu']}, bl=1)))
         if kind == 'girl': add('Wink', shut(draw({**K0, 'wk': 1}), 'R'))
         if paint_: add('Half closed', draw(K0, half=1)); add('Show brows', draw(K0, brows=1))
