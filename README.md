@@ -1,6 +1,6 @@
 <div align="center">
 
-# Block Game Studio
+# Block Game Animation Skill
 
 **Tell your coding agent a story. Get a cinematic block-world film.**
 
@@ -15,7 +15,7 @@
 
 </div>
 
-An agent skill that writes, storyboards, animates, scores and renders vertical short films. Every frame is drawn by code: no AI video model, no game recording, no editing program. Have Blender? It can ray-trace the same film (experimental).
+A Claude skill for making Minecraft-style animations: it writes, storyboards, animates, scores and renders vertical short films. It also works with Codex, Cursor and other agents. Every frame is drawn by code: no AI video model, no game recording, no editing program. Have Blender? It can ray-trace the same film (experimental).
 
 **Two modes.** *Full* designs every shot for your story and looks best. [*Lite*](#lite-mode) saves about 60 to 70% of the tokens.
 
@@ -26,7 +26,7 @@ An agent skill that writes, storyboards, animates, scores and renders vertical s
 In [Claude Code](https://code.claude.com):
 
 ```
-/plugin marketplace add kafies/block-game-studio-skills
+/plugin marketplace add kafies/block-game-animation-skill
 /plugin install block-game-studio@block-game-studio-skills
 ```
 
@@ -42,14 +42,14 @@ Make me a short film about a golem who guards an empty village.
 With the [skills](https://github.com/vercel-labs/skills) command, for Cursor, Codex and others:
 
 ```
-npx skills add kafies/block-game-studio-skills
+npx skills add kafies/block-game-animation-skill
 ```
 
 Without an agent:
 
 ```
-git clone https://github.com/kafies/block-game-studio-skills
-cd block-game-studio-skills/skills/block-game-studio
+git clone https://github.com/kafies/block-game-animation-skill
+cd block-game-animation-skill/skills/block-game-studio
 npm install
 node make.mjs setup --textures generated --hero alex
 node make.mjs clip first-light 1-8

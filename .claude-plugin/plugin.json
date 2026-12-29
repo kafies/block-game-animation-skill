@@ -3,7 +3,7 @@
   "version": "1.4.2",
   "description": "Cinematic vertical films in a block world, drawn entirely by code: story, storyboard, fights, sound and render. Works with or without Minecraft installed.",
   "author": { "name": "kafies" },
-  "repository": "https://github.com/kafies/block-game-studio-skills",
+  "repository": "https://github.com/kafies/block-game-animation-skill",
   "license": "GPL-3.0-or-later",
   "keywords": ["film", "animation", "minecraft", "voxel", "three.js", "storyboard", "shorts"]
 }
