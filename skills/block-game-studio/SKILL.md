@@ -62,6 +62,7 @@ Offer the 23 second starter story as a first look (not when previews are off): `
    - `a-poppy-every-spring.js`: slow and emotional, seasons, a whole life.
    - `the-creeper-who-knocked.js`: quick and funny, a house, props, many short shots.
    - `herobrine.js`: a long fight on a burning bridge in the rain.
+   - `wall-walk.js`: a short fight, one against three who come one after another.
    - `bridge-falls.js`: two shots of a bridge that breaks, over water and over land.
    - `house-falls.js`: TNT, a creeper, a wall that gives way, a stone tower that comes down.
    - `way-out.js`: one TNT block, a hole in a dungeon wall, and sunlight that falls in through it.

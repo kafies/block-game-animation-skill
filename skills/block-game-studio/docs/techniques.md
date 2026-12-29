@@ -91,6 +91,37 @@ Contents: Wordless storytelling · Camera in an upright picture · Cuts · Stand
 - Put a warm light on one side and a cold one on the other, low ambient, thick coloured haze behind. A lamp close to the path of a blade makes a glaring burst.
 - To look at the speed, compare pictures at 24 a second: long stretches without change look frozen. Fill the frame with the fighters; empty grass looks slow.
 
+## One against many
+The example is `stories/wall-walk.js`: three enemies on a castle wall, one after another, in two shots.
+- They come one at a time. The next one enters at the edge of the picture, weapon already raised, while the last one is still falling. Nobody stands waiting in view.
+- A different answer for each: turn the blade aside and cut in passing, duck and cut upwards, kick and go over his back. The same blow twice looks like a machine.
+- Every beaten enemy is the way to the next one. The hero uses him, climbs over him or steps past him, and never goes back.
+- The blow takes .1 to .3 s. Then the hero holds the end pose for .3 to .5 s while the enemy folds, flies or falls. That hold gives the weight, without slow motion or a flash.
+- One line, one side: the hero always goes the same way through the picture and the camera glides along, wider for a throw, closer for a hold. One big jump per fight, seen from far away, with a low, close landing. The fallen stay where they fell.
+- A low sun behind the fighters makes dark shapes on a bright sky, readable even when small.
+- **Legs.** A standing fighter has nearly straight legs. Hips keyed too low fold both knees and tip the boots on edge. Put the hips as high as the feet allow (`sqrt(11.88² - z²)`, z = how far the foot is in front of or behind the hip), keep the feet close (z about ±1.8) and set `firm: 1`; `tallLegs()` in the example does it for a whole track. Knees bend only to take a blow, duck, land or kick.
+- Any way longer than one step between two enemies is a real walk or run inside the track, with the arms blended on top. Sliding from pose to pose drags the feet behind.
+- A blow from above must come from above: the body leans into it and takes the blade down, so aim the blade higher (`b: [-.1, .86, .5]`) with little lean (`t: .2`).
+- The blow lands before the hero covers the enemy, or nobody sees it. After a parry the enemy's blade goes low and outwards, on his own side.
+- A sword that changes sides needs a pose in between: first the blade comes up, then the hand crosses, and the free arm hangs low until it has passed.
+- One blow is one swing. The blade turned about 800 degrees in one second here and looked mad; a clean cut with its way back into the guard stays under about 400. `node make.mjs spins <story>` measures it; `WHO=her TRACE=1` also prints the direction of the blade, the gap between blade and enemy, and the gap between kicking foot and enemy, 30 times a second.
+- The wrist only bends so far, so the engine never lets the blade lie in line with the forearm. A cut that sweeps the blade through that line makes it jump to the other side. The arm leads and the blade follows, always on the same side of the forearm: across, the hand goes from one side to the other and the blade still points back to where it came from; upwards, the blade stays above the forearm all the way.
+- The automatic aim (`aim`) and the collision step push the blade away from the body and then let go: another flip. For a cut that lands, set `aim: 0` on the hit, take both fighters out of the collision step around it (`solid.free`), and place them so that the blade really skims the body (a gap under .1 blocks in the trace).
+- A kick that stops short is worse than none. The gap between foot and belly at the hit must be under .1 blocks. Knee up first, then the leg goes out, held for .08 s; the enemy stands upright with his feet under him until it lands, and only then folds and flies back.
+- Block legs have no feet, so a kick is one straight bar from hip to sole. Bend the knee only for the windup; from the moment the leg goes out until it comes back it stays straight. Set the foot target farther away than the leg can reach and it stretches by itself. The trace prints the bend of the knee: under 10 degrees at the hit.
+- A jump onto an enemy must land on him. Knees up over his head, legs out, both feet side by side on his back, and he goes down under the weight at that very moment while the jumper rides him to the floor, knees folding; hold it for a moment, then leave. Falling only after the jumper has gone looks like a miss. Key the height of the feet to the top of his back, bent and flat (foot gap in the trace under .05), and take both out of the collision step (`gone`), or it pushes the jumper off to the side. Keep the dust thin, or it hides the landing.
+- A battle stance is not standing with a sword. One foot far in front with the knee bent, the back leg long and straight, body leaning in and turned a little, point of the blade at the enemy, free arm back for balance. The last picture too: blade across the front with its flat side to the lens, face free.
+- The collision step knows two fighters at a time. For three, say with `gone` who takes part when, and clear `gone` after `spots()`.
+- `Land` needs `W.land.meadow()` once, also when no meadow is wanted.
+
+**Moves worth using.** Films often show these in slow motion. Play them at normal speed: the move itself .1 to .3 s, then a held pose of .25 to .4 s.
+- A long leap seen small from far away, sword overhead; the camera is already close and low when it lands with the blow.
+- A lunge straight through: back leg stretched, body low, the arm one line with the blade; the enemy hangs on it for a moment.
+- Lift the beaten enemy overhead with the same turn, and throw him down behind onto the next one.
+- A low dash off a step, body almost flat, ending in the stab.
+- A forward roll through the air over the last enemy's head; land with the back to him and stab backwards without looking.
+- Walk on without turning round; he only falls when the hero is already a few steps away.
+
 ## Contact
 - `solid: {}` in a `Bout` keeps blades out of bodies, blades, arms and the floor. `touch` lists what is left, with depth and time. What no engine solves is a pose: pull the blade in where a person would.
 - `keep` on a hit holds blade on blade for that long. An X between the faces, seen from the side, reads best. `lean: 1 | -1` picks the side it leans to.
