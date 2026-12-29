@@ -1,9 +1,9 @@
 // THREE ON THE WALL - a short example fight, wordless. One against three who come one after another: she never goes back to where she was, every answer carries her on to the next one.
 // One: his chop is caught and turned aside, she cuts him in passing. Two: under his swing, and up. Three: a kick folds him, she goes over his bent back and sends him down with it.
-import { THREE, V, PX, clamp, lerp, ss, rng, Voxels, at, wood, torch } from '../engine/core.js';
+import { THREE, V, clamp, lerp, ss, rng, Voxels, at, torch } from '../engine/core.js';
 import { env, ENV } from '../engine/stage.js';
 import { Land, fbm, ridge, noise } from '../engine/world.js';
-import { fighter, FX, M, MOVE, Bout, run, flight, track } from '../engine/fight.js';
+import { fighter, FX, M, MOVE, Bout, run, flight } from '../engine/fight.js';
 import { Spray } from '../engine/spray.js';
 import { C } from '../engine/cine.js';
 import { CAST } from './cast.js';

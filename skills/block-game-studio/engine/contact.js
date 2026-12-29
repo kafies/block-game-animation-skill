@@ -1,6 +1,6 @@
 // Collision for weapons. `touch` measures what a weapon passes through; solid.js keeps it from happening.
 import { THREE, V, clamp } from './core.js';
-const { max, min, abs, hypot } = Math, Q = THREE.Quaternion;
+const { max, min, abs, hypot } = Math;
 const M4 = new THREE.Matrix4(), shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 /** Every solid box of a fighter, weapons left out: { o, b: half sizes, part }. */
 export function boxes(f) {

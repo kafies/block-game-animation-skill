@@ -17,7 +17,7 @@ UP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 def yup(v): return Vector((v[0], -v[2], v[1]))
 def zup(a): return np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1).astype(np.float32)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-STORM = bool(J['storms'])  # rain and thunder have their own sky and light; everything else gets the plain sky of the normal renderer
+STORM = any(q[k] for q in J['storms'] for k in ('rain', 'flash', 'fire', 'smoke')) or bool(J['storms']) and any(l.get('cloud') for l in J['lights'])  # falling snow alone is no storm; rain and thunder have their own sky and light; everything else gets the plain sky of the normal renderer
 S = bpy.context.scene; COL = S.collection; PCT = int(opt('pct', 100)); FPS = J.get('fps', 60)
 
 S.render.engine = 'CYCLES'; P = bpy.context.preferences.addons['cycles'].preferences
@@ -32,6 +32,7 @@ def graphics():
 GPU = graphics(); print('DEVICE', GPU or 'CPU', flush=True)
 C = S.cycles; C.device = 'GPU' if GPU else 'CPU'; C.samples = int(opt('samples', 32)); C.use_adaptive_sampling = True; C.adaptive_threshold = float(opt('noise', .05)); C.adaptive_min_samples = 16
 C.use_denoising = True; C.denoiser = opt('dn', 'OPENIMAGEDENOISE'); C.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; C.denoising_prefilter = opt('pre', 'ACCURATE'); C.denoising_use_gpu = bool(GPU)
+WEAVE = float(opt('weave', 0))  # a fine woven relief on skins and clothes: rough in close-ups, and it makes grain; 1 brings it back
 C.max_bounces = 4; C.diffuse_bounces = 2; C.glossy_bounces = 2; C.transmission_bounces = 4; C.transparent_max_bounces = 200; C.volume_bounces = 0; C.sample_clamp_indirect = 4; C.sample_clamp_direct = 20; C.caustics_reflective = C.caustics_refractive = False; C.use_light_tree = True; C.blur_glossy = 1
 S.render.compositor_device = 'GPU' if GPU and sys.platform == 'win32' else 'CPU'; S.render.use_persistent_data = True; S.render.use_motion_blur = '--sharp' not in A; S.render.motion_blur_shutter = .5; S.render.motion_blur_position = 'START'
 S.render.resolution_x, S.render.resolution_y, S.render.resolution_percentage = *J.get('size', (1080, 1920)), PCT; S.render.fps = FPS; S.frame_start, S.frame_end = 1, N
@@ -94,9 +95,9 @@ def block(m, d, name):
     base = tinted(g, tex(g, d).outputs[0]); lum = g.n('ShaderNodeRGBToBW', {0: base}).outputs[0]
     c = g.n('ShaderNodeHueSaturation', {'Hue': g.m('ADD', .49, g.m('MULTIPLY', r, .02)), 'Saturation': g.m('ADD', .8, g.m('MULTIPLY', rnd.outputs[1], .2)), 'Value': g.m('ADD', .82, g.m('MULTIPLY', r, .34)), 'Color': base}).outputs[0]
     big, mid, fine = g.noise(pos, .22, 4.), g.noise(pos, 1.6, 5., .65), g.noise(pos, 24., 3., .7)
-    c = g.mix(g.m('MULTIPLY', g.ramp(big, .42, .64), .5), c, g.mix(1., c, (.42, .38, .38, 1), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', g.ramp(fine, .42, .7), .28), c, g.mix(1., c, (.55, .52, .52, 1), 'MULTIPLY'))
+    c = g.mix(g.m('MULTIPLY', g.ramp(big, .42, .64), .5), c, g.mix(1., c, (.42, .38, .38, 1), 'MULTIPLY')); c = g.mix(g.m('MULTIPLY', g.ramp(fine, .42, .7), .04 if name.startswith('snow') else .28), c, g.mix(1., c, (.55, .52, .52, 1), 'MULTIPLY'))
     damp = g.ramp(g.m('ADD', mid, g.m('MULTIPLY', big, .4)), .62, .8); c = g.mix(g.m('MULTIPLY', damp, .35), c, g.mix(1., c, (.5, .5, .55, 1), 'MULTIPLY')); ro = g.m('SUBTRACT', .93, g.m('MULTIPLY', damp, .2))
-    bump = g.n('ShaderNodeBump', {'Strength': .7, 'Distance': .04, 'Height': g.m('ADD', g.m('MULTIPLY', lum, 2.2), g.m('ADD', g.m('MULTIPLY', fine, .35), g.m('MULTIPLY', mid, .4)))}).outputs[0]
+    bump = g.n('ShaderNodeBump', {'Strength': .12 if name.startswith('snow') else .7, 'Distance': .04, 'Height': g.m('ADD', g.m('MULTIPLY', lum, 2.2), g.m('ADD', g.m('MULTIPLY', fine, .35), g.m('MULTIPLY', mid, .4)))}).outputs[0]
     finish(g, g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, 'Roughness': ro, 'Normal': bump, 'Specular IOR Level': .25}).outputs[0])
 def far(m, d):
     """Land, leaves and plants: cheap. The holes in leaves become shade; grass and flowers are really cut out, and light shines through them."""
@@ -106,10 +107,13 @@ def far(m, d):
     sh = g.n('ShaderNodeBsdfDiffuse', {0: c}).outputs[0]
     if d['cut'] and not d.get('fill'): finish(g, g.n('ShaderNodeMixShader', {0: .5, 1: sh, 2: g.n('ShaderNodeBsdfTranslucent', {0: c}).outputs[0]}).outputs[0], alpha=g.m('GREATER_THAN', t.outputs[1], .4))
     else: finish(g, sh)
+def crack(m, d):
+    """Cracks in the ground: evenly dark, as thick as the picture says, never shiny or lit from below."""
+    g = G(m); t = tex(g, d); finish(g, g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', t.outputs[1], float(d.get('op') or 1)), 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: g.n('ShaderNodeBsdfDiffuse', {0: g.mix(1., t.outputs[0], (*d['col'], 1), 'MULTIPLY')}).outputs[0]}).outputs[0])
 def skin(m, d, name):
     g = G(m); t = tex(g, d); base = tinted(g, t.outputs[0]); ob = g.n('ShaderNodeTexCoord').outputs['Object']; lum = g.n('ShaderNodeRGBToBW', {0: t.outputs[0]}).outputs[0]; metal = 'equipment' in name
     weave, blot = g.noise(ob, 70., 3., .7), g.noise(ob, 8., 4., .6); c = g.mix(.3, base, g.mix(1., base, g.mix(blot, (.62, .58, .58, 1), (1.15, 1.12, 1.1, 1)), 'MULTIPLY'))
-    bev = g.n('ShaderNodeBevel', {0: .014}, samples=2).outputs[0]; bump = g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .008, 'Height': g.m('ADD', weave, g.m('MULTIPLY', lum, 1.5)), 'Normal': bev}).outputs[0]
+    bev = g.n('ShaderNodeBevel', {0: .014}, samples=2).outputs[0]; bump = g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .008, 'Height': g.m('ADD', g.m('MULTIPLY', weave, WEAVE), g.m('MULTIPLY', lum, 1.5)) if WEAVE else g.m('MULTIPLY', lum, 1.5), 'Normal': bev}).outputs[0]
     p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, 'Normal': bump, 'Roughness': g.m('ADD', .28 if metal else .6, g.m('MULTIPLY', blot, .3)), 'Metallic': .85 if metal else 0., 'Specular IOR Level': .5 if metal else .3, 'Sheen Weight': 0. if metal else .06, 'Emission Color': (1, 1, 1, 1), 'Emission Strength': g.n('ShaderNodeObjectInfo').outputs['Alpha']})
     finish(g, g.n('ShaderNodeMixShader', {0: g.m('GREATER_THAN', t.outputs[1], .4), 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: p.outputs[0]}).outputs[0])
 FACES = []
@@ -118,7 +122,7 @@ def face(m, d):
     c, more = g.mix(1., a.outputs[0], g.n('ShaderNodeObjectInfo').outputs['Color'], 'MULTIPLY'), {'Roughness': .45, 'Specular IOR Level': .35}
     if d.get('lids'):  # closed lids are skin: the same grain and blotches as the head
         ob = g.n('ShaderNodeTexCoord').outputs['Object']; weave, blot = g.noise(ob, 70., 3., .7), g.noise(ob, 8., 4., .6); c = g.mix(.3, c, g.mix(1., c, g.mix(blot, (.62, .58, .58, 1), (1.15, 1.12, 1.1, 1)), 'MULTIPLY'))
-        more = {'Roughness': g.m('ADD', .6, g.m('MULTIPLY', blot, .3)), 'Specular IOR Level': .3, 'Normal': g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .008, 'Height': weave}).outputs[0]}
+        more = {'Roughness': g.m('ADD', .6, g.m('MULTIPLY', blot, .3)), 'Specular IOR Level': .3, **({'Normal': g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .008, 'Height': g.m('MULTIPLY', weave, WEAVE)}).outputs[0]} if WEAVE else {})}
     p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, **more, 'Emission Color': b.outputs[0], 'Emission Strength': 1.5 * float(opt('eyes', 1.6 if STORM else .5))}).outputs[0]
     al = a.outputs[1]; al = g.m('MULTIPLY', al, g.mix(g.ramp(al, .86, .95), (.75, .75, .75, 1), (1, 1, 1, 1)))  # the painted shade of a frightened face, as light as in the normal renderer
     finish(g, g.n('ShaderNodeMixShader', {0: al, 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: p}).outputs[0] if d['drawn'] else p)
@@ -130,13 +134,14 @@ def plain(m, d, weapon=False):
     if weapon: ro = g.m('ADD', .34, g.m('MULTIPLY', grain, .22)); met = .1; sp = g.n('ShaderNodeSeparateColor', {0: base}); blue = g.ramp(g.m('SUBTRACT', sp.outputs[1], sp.outputs[0]), 0., .05); base = g.mix(blue, g.mix(1., base, (.42, .38, .42, 1), 'MULTIPLY'), g.mix(1., base, ((1.5, 1.5, 1.5, 1) if STORM else (.75, .9, 1., 1)), 'MULTIPLY'))
     else: base = g.mix(.3, base, g.mix(1., base, g.mix(grain, (.55, .52, .5, 1), (1.2, 1.18, 1.15, 1)), 'MULTIPLY'))
     bev = g.n('ShaderNodeBevel', {0: .008}, samples=2).outputs[0]; bump = g.n('ShaderNodeBump', {'Strength': .2, 'Distance': .006, 'Height': grain, 'Normal': bev}).outputs[0]
-    p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': base, 'Roughness': ro, 'Metallic': met, 'Normal': bump, 'Emission Color': g.mix(.35, base, (*d['emc'], 1)), 'Emission Strength': g.m('ADD', g.m('MULTIPLY', blue, .13), oi.outputs['Alpha']) if weapon else oi.outputs['Alpha']}); finish(g, p.outputs[0])
+    p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': base, 'Roughness': ro, 'Metallic': met, 'Normal': bump, 'Emission Color': g.mix(.35, base, (*d['emc'], 1)), 'Emission Strength': g.m('ADD', g.m('MULTIPLY', blue, .13), oi.outputs['Alpha']) if weapon else oi.outputs['Alpha']}); see = d.get('op', 1); see = 1 if see is None else see; finish(g, p.outputs[0], alpha=see * .62 if see < .99 else None)  # rosy cheeks are see-through
 def light(m, d):
     g = G(m); oi = g.n('ShaderNodeObjectInfo'); c = oi.outputs['Color']; a = oi.outputs['Alpha']; k = max(1., *d['col'])
     if d['map']: t = tex(g, d); c = g.mix(1., t.outputs[0], c, 'MULTIPLY'); a = g.m('MULTIPLY', a, g.m('GREATER_THAN', t.outputs[1], .25))
     if d['vcol']: c = g.mix(1., g.attr('Col').outputs[0], c, 'MULTIPLY')
     e = g.n('ShaderNodeEmission', {0: c, 1: k}).outputs[0]; tr = g.n('ShaderNodeBsdfTransparent').outputs[0]
     finish(g, g.n('ShaderNodeAddShader', {0: g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeEmission', {0: (0, 0, 0, 1), 1: 0.}).outputs[0], 2: e}).outputs[0], 1: tr}).outputs[0] if d['add'] else g.n('ShaderNodeMixShader', {0: a, 1: tr, 2: e}).outputs[0], fog=False); m.cycles.emission_sampling = 'NONE'
+    if d['add'] and '--eevee' in A: m.surface_render_method = 'BLENDED'  # otherwise a glow that is added to the picture disappears
 def flame(m, d):
     g = G(m); t = tex(g, d); v = g.n('ShaderNodeSeparateXYZ', {0: g.n('ShaderNodeTexCoord').outputs['UV']}).outputs[1]; lum = g.n('ShaderNodeRGBToBW', {0: t.outputs[0]}).outputs[0]
     c = g.mix(1., t.outputs[0], g.mix(v, (1., .86, .3, 1), (1., .66, .1, 1)), 'MULTIPLY'); e = g.n('ShaderNodeEmission', {0: c, 1: g.m('ADD', 1.2, g.m('MULTIPLY', lum, float(opt('fire', 4))))}).outputs[0]
@@ -150,6 +155,7 @@ def material(k, role=''):
     elif role == 'flame': flame(m, d)
     elif d['type'] == 'basic': light(m, d)
     elif role == 'weapon': plain(m, d, True)
+    elif name.startswith('destroy_stage'): crack(m, d)
     elif name.startswith(('entity/', 'skin/')): skin(m, d, name)
     elif role == 'far' or d['cut'] and d['map']: far(m, d)
     elif d['map'] and name and name != 'red_wool': block(m, d, name)
@@ -175,6 +181,7 @@ def geometry(k, mk, role):
         if not len(idx): idx = np.array([0, 0, 0], np.uint32)
     elif d.get('cut') and not d.get('fill') and mp:  # plants have a front and a back in the same place, which turns black here: one of them is enough
         c = np.round(pos[idx].reshape(-1, 3, 3).mean(1) * 512).astype(np.int64); idx = idx.reshape(-1, 3)[np.sort(np.unique(c, axis=0, return_index=True)[1])].ravel()
+    if d['type'] == 'std' and (d.get('op') or 1) < .99 and len(pos) < 30: c = (pos.max(0) + pos.min(0)) / 2; t = np.ptp(pos, 0).argmin(); pos = pos.copy(); pos[:, t] = c[t] + (pos[:, t] - c[t]) * max(1., .008 / max(1e-5, np.ptp(pos[:, t])))  # a wafer on the skin must stand out a hair
     GEO[key] = mesh(k, pos, idx, arr(g.get('uv'), 2), col, [material(q, role) for q in mk], g['groups']); return GEO[key]
 def curve(act, path, i, fr, val, step=False):
     c = act.fcurves.new(path, index=i); c.keyframe_points.add(len(fr)); v = np.empty(len(fr) * 2, np.float32); v[0::2] = fr; v[1::2] = val; c.keyframe_points.foreach_set('co', v); c.keyframe_points.foreach_set('interpolation', np.full(len(fr), 0 if step else 1, np.int32)); c.update()
@@ -185,6 +192,19 @@ def anim(o):
 def visible(o, act, frames):
     on = np.zeros(N + 3, bool); on[np.array(frames) + 1] = True; ks = [i for i in range(1, N + 2) if i == 1 or on[i] != on[i - 1]]
     for p in ('hide_render', 'hide_viewport'): curve(act, p, 0, ks, [0. if on[i] else 1. for i in ks], True)
+SLANT, ROOT = [], None
+def slanted(q, M, fr):
+    """A stretched figure is slanted too, which place + turn + size cannot hold: a drawn face would sink into its head. What is missing goes into the parent matrix, set anew for every picture."""
+    global ROOT
+    A = M.reshape(-1, 4, 4)[:, :3, :3]; gm = np.einsum('nij,nkj->nik', A, A)
+    if max(np.abs(gm[:, a, b] / np.sqrt(gm[:, a, a] * gm[:, b, b] + 1e-12)).max() for a, b in ((0, 1), (0, 2), (1, 2))) < 1e-3: return
+    if ROOT is None: ROOT = bpy.data.objects.new('root', None); COL.objects.link(ROOT)
+    q.parent = ROOT; SLANT.append((q, M, {f: i for i, f in enumerate(fr)}))
+def slants(i):
+    for q, M, at_ in SLANT:
+        if i not in at_: continue
+        m = UP @ Matrix(M[at_[i]].reshape(4, 4).T.tolist()); b = Matrix.LocRotScale(*m.decompose())
+        if abs(b.determinant()) > 1e-12: q.matrix_parent_inverse = m @ b.inverted()
 count = 0
 for k, o in J['objs'].items():
     if J['mats'][o['mats'][0]].get('add') and not J['mats'][o['mats'][0]].get('map') and not J['mats'][o['mats'][0]].get('keep'): print('LEFT OUT: a glowing shape without a picture (material.userData.keep = 1 brings it back)', flush=True); continue  # rings look like stickers in ray-traced light; glowing eyes (they have a picture) and tails marked keep stay
@@ -192,6 +212,7 @@ for k, o in J['objs'].items():
     if em is not None and em.max() > 0 and 'emc' not in d0: d0['emc'] = (em[em.sum(1).argmax()] / em.max()).tolist()
     me = geometry(o['geo'], o['mats'], role); q = bpy.data.objects.new(k, me); COL.objects.link(q); M = arr(o['m'], 16); fr = o['fr']; col = arr(o['col'], 3); q.rotation_mode = 'QUATERNION'; count += len(me.polygons)
     kk = np.maximum(1., np.abs(d0.get('col', [1])).max()) if d0['type'] == 'basic' else 1.; al = arr(o['op']) if d0['type'] == 'basic' and o.get('op') else em.max(1) if em is not None else np.zeros(len(fr)); col = np.c_[col / kk, al]
+    if o['name'] != 'land': slanted(q, M, fr)
     moving = len(fr) > 1 and np.abs(M - M[0]).max() > 1e-5; tint = np.abs(col - col[0]).max() > 1e-4; q.color = col[0]; q.matrix_basis = UP @ Matrix(M[0].reshape(4, 4).T.tolist())
     if d0['type'] == 'basic': q.visible_shadow = q.visible_diffuse = False
     if d0['type'] == 'face': q.visible_shadow = False  # painted on the skin: its own shadow would darken the face twice
@@ -240,7 +261,7 @@ g.n('ShaderNodeOutputWorld', {0: g.n('ShaderNodeMixShader', {0: see, 1: g.n('Sha
 # ---------------------------------------------------------------- camera: full-frame sensor held upright
 cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); COL.objects.link(cam); S.camera = cam; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.clip_start = .03; cd.clip_end = 1500; cam.rotation_mode = 'QUATERNION'; a = anim(cam); T, last = [], None
 for c in J['cams']: l, u, _ = (UP @ Matrix(np.array(c['m']).reshape(4, 4).T.tolist())).decompose(); u = -u if last and u.dot(last) < 0 else u; last = u; T.append((*l, *u))
-T = np.array(T); F = list(range(1, N + 2)); [curve(a, p, i, F, T[:, b + i]) for p, b, n in (('location', 0, 3), ('rotation_quaternion', 3, 4)) for i in range(n)]; cd.dof.use_dof = max(c['ap'] for c in J['cams']) > 0; cd.dof.aperture_fstop = float(opt('fstop', 1.6))
+T = np.array(T); F = list(range(1, N + 2)); [curve(a, p, i, F, T[:, b + i]) for p, b, n in (('location', 0, 3), ('rotation_quaternion', 3, 4)) for i in range(n)]; cd.dof.use_dof = max(c['ap'] for c in J['cams']) > .002; AP = max(c['ap'] for c in J['cams']); cd.dof.aperture_fstop = float(opt('fstop', 1.6 * max(1., .009 / max(AP, 1e-5))))  # as soft as the film asks for: .009 is a portrait, .001 nearly all sharp
 
 # ---------------------------------------------------------------- things that live for one frame
 def quads(name, C4, mat, att={}, uv=True, vel=None):
@@ -250,7 +271,7 @@ def quads(name, C4, mat, att={}, uv=True, vel=None):
     if vel is not None: me.attributes.new('velocity', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', zup(np.repeat(vel, 4, 0)).ravel())
     q = bpy.data.objects.new(name, me); COL.objects.link(q); return q
 def spraymat():
-    m = bpy.data.materials.new('spray'); g = G(m); uv = g.v('SUBTRACT', g.v('MULTIPLY', g.n('ShaderNodeTexCoord').outputs['UV'], (2, 2, 0)), (1, 1, 0)); r = g.v('LENGTH', uv); al, kind, seed, k = (g.attr(x).outputs['Fac'] for x in ('al', 'kind', 'seed', 'warm'))
+    m = bpy.data.materials.new('spray'); g = G(m); uv = g.v('SUBTRACT', g.v('MULTIPLY', g.n('ShaderNodeTexCoord').outputs['UV'], (2, 2, 0)), (1, 1, 0)); r = g.v('LENGTH', uv); al, kind, seed, k = (g.attr(x).outputs['Fac'] for x in ('al', 'kind', 'seed', 'heat'))
     p = g.v('ADD', g.v('SCALE', uv, sc=1.1), g.n('ShaderNodeCombineXYZ', {0: g.m('MULTIPLY', seed, 91.), 1: g.m('MULTIPLY', seed, 37.), 2: 0.}).outputs[0]); q = g.noise(p, 1.5, 5., .6); q = g.ramp(q, .25, .75)
     soft = g.ramp(g.m('ADD', g.m('SUBTRACT', g.m('MULTIPLY', g.m('SUBTRACT', 1., r), 1.15), g.m('MULTIPLY', g.m('SUBTRACT', 1., q), .72)), .12), 0., .55); nor = g.v('NORMALIZE', g.attr('ball').outputs['Vector'])
     dust = g.n('ShaderNodeAddShader', {0: g.n('ShaderNodeBsdfDiffuse', {0: g.mix(q, (.17, .16, .17, 1), (.36, .34, .33, 1)), 'Normal': nor}).outputs[0], 1: g.n('ShaderNodeBsdfTranslucent', {0: (.12, .11, .11, 1), 'Normal': nor}).outputs[0]}).outputs[0]
@@ -325,14 +346,14 @@ def frame(i):
         q.hide_render = k >= len(ps)
         if k < len(ps): q.location = yup(ps[k]['p']); q.data.color = ps[k]['c']; q.data.energy = ps[k]['i'] * 39.5
     for k, (f, q) in enumerate(FL): fl = 1 + .12 * math.sin(T * 9 + f[2]) + .08 * math.sin(T * 14.3 + f[0] * 2); q.location = yup((f[0] * .96, f[1] + .75 + .06 * math.sin(T * 11 + k), f[2])); q.data.energy = 300 * f[3] * fl * float(opt('glow', 1)); q.hide_render = not st['fire'] or st['gap'][0] < f[2] < st['gap'][1]
-    H = np.array(J['heads'][i]).mean(0) if J['heads'][i] else np.array(L['foc']); flat = nrm(np.array([B[0], 0, B[2]])); rt = np.array([R[0], 0, R[2]])
+    hs = np.array(J['heads'][i]) if J['heads'][i] else np.array([L['foc']]); H = hs.mean(0); H = hs[np.linalg.norm(hs - eye, axis=1).argmin()] if np.ptp(hs, 0).max() > 3 else H; flat = nrm(np.array([B[0], 0, B[2]])); rt = np.array([R[0], 0, R[2]])
     low = bool(J.get('roof')); RIM.data.spread = math.radians(70 if low else 180)  # under a ceiling this lamp would draw a hard edge on it: a narrow one shines on the people only
     for q, p, c, e in ((RIM, H - flat * 3.2 + np.array([0, 2.6, 0]) + rt * 1.8, L['rim'], float(opt('rim', 90)) * (.173 if low else 1.) * (.6 + .4 * min(3, L['ri'] / 3))), (FILL, H + flat * 3.4 + np.array([0, 1.6, 0]) - rt * 2.4, (.62, .72, 1) if STORM else (1., .84, .7), float(opt('fill', 60 if STORM else 42)))): q.location = yup(p); q.rotation_quaternion = yup(p - H).to_track_quat('Z', 'Y'); q.data.color = c; q.data.energy = e
     a = arr(J['spray'][i], 12) if J['spray'][i] else None
     if a is not None and len(a):
         a = a[np.isin(a[:, 9], (0, 3, 4, 5))]; a = a if len(a) else np.array([[0, -99, 0, .01, 0, 0, 0, 0, 0, 0, 0, 0]], np.float32); p, sz, v, st_, al, kind, seed, k = a[:, :3], a[:, 3], a[:, 4:7], a[:, 7], a[:, 8], a[:, 9], a[:, 10], a[:, 11]; al = al * smooth(.35, 1.6, (p - eye) @ -B); vx, vy = v @ R, v @ U; ln = np.hypot(vx, vy); sp = np.linalg.norm(v, axis=1); th = seed * 6.283
         ax = np.where((ln > 1e-4)[:, None], np.c_[vx, vy] / np.maximum(ln, 1e-6)[:, None], np.tile([[0., 1.]], (len(a), 1))); ax = np.where((st_ <= 0)[:, None], np.c_[np.cos(th), np.sin(th)], ax); fs = np.where(sp > 1e-4, ln / np.maximum(sp, 1e-6), 0); A3 = ax[:, :1] * R + ax[:, 1:] * U; B3 = ax[:, 1:] * R - ax[:, :1] * U
-        cs = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]); off = cs[None, :, :1] * B3[:, None] * sz[:, None, None] + cs[None, :, 1:] * A3[:, None] * (sz * (1 + st_ * fs))[:, None, None]; ball = zup((cs[None, :, :1] * B3[:, None] + cs[None, :, 1:] * A3[:, None] + B * .8).reshape(-1, 3)); q = quads('spray', p[:, None] + off, MS, {'al': al, 'kind': kind, 'seed': seed, 'warm': k, 'ball': ball}); q.visible_glossy = q.visible_shadow = q.visible_diffuse = False; out.append(q)
+        cs = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]); off = cs[None, :, :1] * B3[:, None] * sz[:, None, None] + cs[None, :, 1:] * A3[:, None] * (sz * (1 + st_ * fs))[:, None, None]; ball = zup((cs[None, :, :1] * B3[:, None] + cs[None, :, 1:] * A3[:, None] + B * .8).reshape(-1, 3)); q = quads('spray', p[:, None] + off, MS, {'al': al, 'kind': kind, 'seed': seed, 'heat': k, 'ball': ball}); q.visible_glossy = q.visible_shadow = q.visible_diffuse = False; out.append(q)
     if RQ is not None and st['rain'] > 0:
         W = np.array(BX['wind']); BB = np.array([26., 17., 26.]); q = RQ[RQ[:, 3] <= st['rain']]; v = W * (.85 + .3 * q[:, 3:]); p = np.mod(q[:, :3] * BB + v * T - eye, BB) - BB * .5 + eye; d = np.linalg.norm(p - eye, axis=1); al = smooth(1.4, 3.2, d) * smooth(13.5, 9., d) * (.35 + .65 * fract(q[:, 3] * 7)) * .42 * st['soft']; ok = (al > .01) & ((p - eye) @ -B > 0); q, v, p, d, al = q[ok], v[ok], p[ok], d[ok], al[ok]
         aa = nrm(v); sd = nrm(np.cross(aa, p - eye)); hw = aa * (.5 * (.55 + .4 * q[:, 3]))[:, None]; ww = sd * (.5 * (.013 + .021 * smooth(2, 11, d)))[:, None]; q = quads('rain', np.stack([p - hw - ww, p - hw + ww, p + hw + ww, p + hw - ww], 1), MR, {'al': al}); q.visible_glossy = q.visible_shadow = q.visible_diffuse = False; out.append(q)
@@ -364,6 +385,12 @@ print('SCENE', len(bpy.data.objects), 'objects', count, 'triangles', N, 'frames'
 if '--save' in A: S.frame_set(1); frame(0); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(DIR, 'scene.blend')); sys.exit()
 if '--glow' not in A:  # glowing faces stay bright and still light what stray rays reach; as sampled lights Cycles rebuilt a tree of all of them for every picture
     for m_ in bpy.data.materials: m_.cycles.emission_sampling = 'NONE'
+if '--eevee' in A:  # Blender's renderer that works like a game engine: about twice as fast. Not for closed rooms: the sky shines through their walls
+    S.render.engine = 'BLENDER_EEVEE_NEXT'; e_ = S.eevee; e_.taa_render_samples = int(opt('samples', 16)); e_.use_shadows = True; e_.use_raytracing = True; e_.ray_tracing_method = 'SCREEN'; e_.ray_tracing_options.trace_max_roughness = 0.; e_.fast_gi_method = 'GLOBAL_ILLUMINATION'; e_.fast_gi_distance = 0.; e_.fast_gi_ray_count = 2; e_.fast_gi_step_count = 8; e_.fast_gi_resolution = '2'  # without this the sky lights every shaded corner
+    e_.shadow_pool_size = '1024'; e_.shadow_ray_count = 1; e_.shadow_step_count = 4; e_.shadow_resolution_scale = .5; e_.motion_blur_steps = 1
+    for q in PTS: q.data.use_shadow = '--through' not in A  # --through: for a shot where a light of magic sits inside a body, which would put it out
+    for m_ in bpy.data.materials:
+        if m_.name.startswith(('spray', 'smoke', 'rain', 'snow', 'beam')): m_.surface_render_method = 'BLENDED'
 OUT = os.path.abspath(opt('out', os.path.join(DIR, 'jpg'))); os.makedirs(OUT, exist_ok=True); sel = opt('frames', f'1-{N}'); FR = [int(x) for x in sel.split(',')] if ',' in sel or '-' not in sel else list(range(int(sel.split('-')[0]), min(N, int(sel.split('-')[1])) + 1))
 def inside():
     # a lens inside a block: the normal renderer looks through its walls from within, Cycles would show nothing but black. So the picture starts just behind that wall
@@ -377,5 +404,5 @@ def inside():
 for f in FR:
     p = os.path.join(OUT, f'{f:04d}.jpg')
     if os.path.exists(p) and '--again' not in A: continue
-    t0 = time.time(); S.frame_set(f); tmp = frame(f - 1); inside(); t1 = time.time(); S.render.filepath = p; bpy.ops.render.render(write_still=True); print('FRAME', f, 'build %.1fs total %.1fs' % (t1 - t0, time.time() - t0), flush=True)
+    t0 = time.time(); S.frame_set(f); slants(f - 1); tmp = frame(f - 1); inside(); t1 = time.time(); S.render.filepath = p; bpy.ops.render.render(write_still=True); print('FRAME', f, 'build %.1fs total %.1fs' % (t1 - t0, time.time() - t0), flush=True)
     for q in tmp: me = q.data; bpy.data.objects.remove(q); bpy.data.meshes.remove(me)

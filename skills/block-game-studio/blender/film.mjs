@@ -3,13 +3,14 @@
 // node make.mjs blender <story> 4 --frames 30,90                           single pictures to test (--frames ends: first, middle and last)  -> out/<story>/cycles/<shot>/test/
 // node make.mjs blender <story> all --approved                             the whole film           -> out/<story>/<story>-blender.mp4
 // node make.mjs blender <story> file   (or: 4-6 file)                       one Blender file to change and render by hand -> out/<story>/blender-file/film.blend   (see onefile.py)
+// quick after the shots: Blender's own fast renderer (EEVEE) instead of ray tracing: about twice as fast, light and shadows a little simpler. Shots under a roof are ray traced all the same
 // Finished frames are kept, so it can be stopped and started again. A shot that changed is drawn anew.
 import { spawn, spawnSync } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import ff from '@ffmpeg-installer/ffmpeg';
 import { findBlender } from './find.mjs';
 const stop = (m, k = 1) => { console.log(m); process.exit(k); };
 export async function blenderFilm({ ROOT, story, name, args, pct, samples, frames, fps, w, h, approved }) {
   const silent = globalThis.STUDIO.sound === 'off'; // the user's switch
-  const asFile = args.includes('file'), bones = !args.includes('nobones'); args = args.filter(a => a !== 'file' && a !== 'nobones'); if (asFile && !args.length) args = ['all'];
+  const asFile = args.includes('file'), bones = !args.includes('nobones'), quick = args.includes('quick'); args = args.filter(a => !['file', 'nobones', 'quick'].includes(a)); if (asFile && !args.length) args = ['all'];
   const all = args.includes('all'); if (!args.length) stop('Name the shots, for example: node make.mjs blender ' + name + ' 4-6   (or "all")');
   if (all && !frames && !approved && !asFile) stop('Stop: the whole film in Blender takes hours. Use --approved only after the user has seen a test and said yes.', 2);
   if (!(pct >= 1 && pct <= 100) || !(samples >= 1)) stop('--pct goes from 1 to 100, --samples from 1 up.'); if (frames && frames !== 'ends' && !/^\d+(,\d+)*$/.test(frames)) stop('--frames wants numbers, for example 30,90, or ends: the first, middle and last picture of each shot');
@@ -27,10 +28,11 @@ export async function blenderFilm({ ROOT, story, name, args, pct, samples, frame
   }
   const script = path.join(ROOT, 'blender', 'render.py');
   for (const s of ids) {
+    const fast = quick && !info(s).roof; if (quick && !fast) console.log(`shot ${s} is under a roof: ray traced, because the fast renderer lets the sky shine through the walls`);
     const D = dir(s), N = info(s).frames - 1, jpg = path.join(D, frames ? 'test' : 'jpg'), mark = path.join(D, 'made-from.txt'), sum = crypto.createHash('sha1'); for (const f of [path.join(D, 'scene.json'), path.join(D, 'data.bin'), script]) sum.update(fs.readFileSync(f));
-    const now = `${sum.digest('hex')} ${pct} ${samples}`; if (!frames && (!fs.existsSync(mark) || fs.readFileSync(mark, 'utf8') !== now)) { fs.rmSync(jpg, { recursive: true, force: true }); fs.writeFileSync(mark, now); }
+    const now = `${sum.digest('hex')} ${pct} ${samples}${fast ? ' quick' : ''}`; if (!frames && (!fs.existsSync(mark) || fs.readFileSync(mark, 'utf8') !== now)) { fs.rmSync(jpg, { recursive: true, force: true }); fs.writeFileSync(mark, now); }
     const pick = frames === 'ends' ? [...new Set([1, Math.ceil(N / 2), N])] : frames && frames.split(',').map(Number).filter(f => f >= 1 && f <= N); if (pick && !pick.length) stop(`shot ${s} has frames 1 to ${N}`);
-    const t0 = Date.now(), p = spawn(B.exe, ['-b', '--factory-startup', '-P', script, '--', D, '--out', jpg, '--pct', String(pct), '--samples', String(samples), ...(pick ? ['--frames', pick.join(','), '--again'] : [])]); let n = 0, tail = '', rest = '';
+    const t0 = Date.now(), p = spawn(B.exe, ['-b', '--factory-startup', '-P', script, '--', D, '--out', jpg, '--pct', String(pct), '--samples', String(samples), ...(fast ? ['--eevee'] : []), ...(pick ? ['--frames', pick.join(','), '--again'] : [])]); let n = 0, tail = '', rest = '';
     p.stdout.on('data', d => { const L = (rest + d).split(/\r?\n/); rest = L.pop(); for (const l of L) { if (l.startsWith('DEVICE')) console.log(l.endsWith('CPU') ? 'No usable graphics card: rendering on the processor, which is very slow.' : 'Graphics card: ' + l.slice(7)); if (l.startsWith('FRAME') && ++n % 25 === 0) console.log(`shot ${s}: ${n} frames, ${((Date.now() - t0) / 1000 / n).toFixed(1)} s each`); } tail = (tail + d).slice(-3000); }); p.stderr.on('data', d => tail = (tail + d).slice(-3000));
     const code = await new Promise(r => { p.on('close', r); p.on('error', () => r(1)); }), want = pick || Array.from({ length: N }, (_, i) => i + 1), miss = want.filter(f => !fs.existsSync(path.join(jpg, String(f).padStart(4, '0') + '.jpg')));
     if (code || miss.length) stop(tail + `\nBlender stopped in shot ${s}, ${miss.length} of ${want.length} frames missing.`); console.log(`shot ${s}: ${n} new, ${((Date.now() - t0) / 1000).toFixed(0)} s${pick ? '  ' + jpg : ''}`);

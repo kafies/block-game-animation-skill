@@ -278,9 +278,6 @@ export function fighter({ type = 'player', slim, face0, hood, lash, skin, armor,
 /** Closest point between two blades, for sparks. */
 export function cross(a, b) { const [A, B] = a.blade(), [C, D] = b.blade(); let m = 9, r = A; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) { const p = B.clone().lerp(A, i / 12), q = D.clone().lerp(C, j / 12), d = p.distanceTo(q); if (d < m) { m = d; r = p.lerp(q, .5); } } return r; }
 
-// ---------- time: hits freeze the action for a moment ----------
-/** stops: [[time, length], ...] in action time. Returns { a: film->action time, f: action->film time } */
-export function hitstop(stops, slow = .06) { const L = [...stops].sort((a, b) => a[0] - b[0]); return { a: t => { let off = 0; for (const [h, d] of L) { const s = h + off; if (t < s) break; if (t < s + d) return h + (t - s) * slow; off += d * (1 - slow); } return t - off; }, f: h => h + L.filter(([q]) => q < h - 1e-6).reduce((s, [, d]) => s + d * (1 - slow), 0) }; }
 
 // ---------- effects ----------
 export class FX {

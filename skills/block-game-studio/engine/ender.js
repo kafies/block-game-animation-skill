@@ -1,5 +1,5 @@
 // Everything that belongs to the End: Endermen, purple motes, chorus plants; and quiet snow.
-import { THREE, PX, V, clamp, lerp, ss, rng, mcImage, Swarm } from './core.js';
+import { THREE, PX, V, clamp, lerp, ss, rng, mcImage } from './core.js';
 const { sin, cos, PI, floor, hypot, max, min } = Math;
 
 // ---------- Endermen ----------

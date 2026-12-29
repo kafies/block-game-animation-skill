@@ -18,7 +18,6 @@ export async function loadMC(extra = []) {
 }
 export const mcImage = n => { if (!IMG[n]) throw Error(`texture not loaded: ${n}. Add it to textures: [...] of the story`); return IMG[n]; };
 /** A picture of our own under a new name, to be used like one of the game's. fn(x, y) -> [r, g, b, a] */
-export const putImage = (n, w, h, fn) => { const d = new ImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.data.set(fn(x, y), (y * w + x) * 4); return IMG[n] = d; };
 const px = (n, x, y) => { const d = IMG[n], i = (y * d.width + x) * 4; return [d.data[i], d.data[i + 1], d.data[i + 2], d.data[i + 3]]; };
 export function pixTex(w, h, fn) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;

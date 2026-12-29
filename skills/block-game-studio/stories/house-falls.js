@@ -1,5 +1,5 @@
 // The shortest example of buildings that come apart: TNT, a creeper, a wall that gives way, and a stone tower. Copy it when a story needs something to blow up or fall down.
-import { V, Voxels, creeper, ss, THREE } from '../engine/core.js';
+import { V, Voxels, creeper, ss } from '../engine/core.js';
 import { env } from '../engine/stage.js';
 import { FX } from '../engine/fight.js';
 import { Spray } from '../engine/spray.js';

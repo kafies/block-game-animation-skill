@@ -387,6 +387,7 @@ Every video on this page uses the normal renderer, and you never need Blender. I
 ```
 node make.mjs blender first-light 2 --frames 90    # one test picture
 node make.mjs blender first-light 2-3              # two shots, with sound
+node make.mjs blender first-light 2-3 quick        # the same, about twice as fast, light a little simpler
 node make.mjs blender first-light all --frames ends   # three pictures of every shot, to look at before a long render
 ```
 
