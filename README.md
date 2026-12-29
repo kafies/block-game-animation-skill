@@ -358,7 +358,7 @@ Change a shot in *World*, render its frames, then render *Film*. If you rendered
 - **Your keys lie on top of the film.** The original movement is a locked track called *Film movement*. Delete your keys and it is back.
 - **Pull a hand or foot:** fighters have *Hand IK* and *Foot IK* bones. Set the property *IK* to 1 and move them; the arm or leg follows.
 - **Expressions are sliders.** Click *hero face sliders*, open *Shape Keys* in the green Data tab and set *Use my face* to 1. Then pull up one expression (Smile, Angry, Shock ...) and add Blink, Look or Brows on top. Press I over a value to set a key. At 0 the film's own face is back.
-- **Which faces have sliders:** the default boy and girl, and your own skin with drawn eyes. Painted Minecraft eyes, Herobrine and mobs keep the film's face.
+- **Which faces have sliders:** the default boy and girl, and your own skin. With Minecraft eyes the set is smaller: *Blink*, *Half closed*, the drawn mouths, and eyebrows once *Show brows* is up; the eyes cannot look around. Herobrine and mobs keep the film's face.
 - Hair, tails and small parts are in the hidden bone group *Details*.
 - **Blender does not stop a sword from going through a head.** Look at your pose from two sides.
 - **No bones wanted?** Add `nobones` to the command.

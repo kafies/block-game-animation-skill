@@ -81,16 +81,34 @@ def face(kind,L,gz=(0,0),bl=0,st=None):
         box('rim','ink',hw+r,y-h-r,y+h+r,st_); box('inside','dark',hw,y-h,y+h,st_ and gr<.5); box('tongue','tongue',hw*.6,y-h,min(Ky-h*.75,y+h),st_ and gr<.5); box('teethT','teeth',hw*.82,Ky+h*.15,y+h,st_ and gr<.5 and mh>=.9); box('teeth','teeth',hw,y-h,y+h,st_ and gr>=.5); box('gum','gum',hw,y-.035,y+.035,st_ and gr>=.5)
     p.strip('shade','shade',np.array([-4,4.]),8.,mix(8.,Gy+.1,min(1,L['sh']))); return p.S
 
+EYES = ('white', 'iris', 'pupil', 'low', 'lash', 'brow')
+def painted(look, L, bl=0, half=0, brows=0):
+    """Minecraft eyes stay on the skin. A lid of skin comes down over them, as in engine/eyes.js, with one lash line when they are shut; the mouth is the drawn one. Brows have no thickness until they are asked for: the film draws none here."""
+    p = Pen(); (cx, cy, w, _), (y0, y1, y2, _) = look['line'], look['box']; lid = max(L['lid'], bl); shut = lid >= .62; half = half or (.4 <= lid and y1 - y0 > 1.5)
+    if w > .1:
+        for s, n in ((-1, 'R'), (1, 'L')):
+            x = np.array([-w - .04, w + .04]); u = np.linspace(-1.02, 1.02, 9); c = cy + .34 * L['cu'] * (1 - u * u) - L['sl'] * u * .8; e = np.full(9, y1)
+            p.strip('lid' + n, 'skin', s * x + s * cx, y2 + .04 if shut else y1 + .04, y0 - .04 if shut else max(y0 + 1, (y0 + y1) / 2 if y1 - y0 < 1.5 else 0) if half else y1 + .04)
+            p.strip('line' + n, 'lash', s * u * w + s * cx, c + .13 if shut else e, c - .13 if shut else e)
+            x = np.linspace(-w * 1.05, w * 1.15, 5); y = y2 + .42 + L['by'] * .5 - L['br'] * .75 * x; p.strip('brow' + n, 'ink', s * x + s * cx, y + .15 * brows, y - .15 * brows)
+    if look['mouth']: p.S += [s for s in face(look['mouth'], L, st=look) if not s[0].startswith(EYES)]
+    return p.S
+
 INKS = dict(girl=dict(white=(252,252,252),ink=(2,2,3),dark=(80,5,5),tongue=(245,78,55),teeth=(245,245,245),gum=(196,176,176),shade=(3,3,5)), woman=dict(white=(252,252,252),ink=(2,2,3),dark=(124,29,33),tongue=(220,89,69),teeth=(238,237,235),gum=(213,206,206),shade=(3,3,5)), boy=dict(white=(252,252,252),ink=(3,2,6),dark=(111,29,33),tongue=(205,90,75),teeth=(243,243,243),gum=(137,97,97),shade=(3,3,5)))
 SHOWN = 'smile smirk happy joy tender calm sad plead worry wary fierce angry grit shout defy shock gasp oh dread weary daze hurt pain'.split()
 ON = 'Use my face'
 def inks(kind, look):
     """Colours, ready for light. The iris and the lines are the character's own, written down by engine/rig.js."""
-    K = {c: [((v / 255 + .055) / 1.055) ** 2.4 if v > 10 else v / 255 / 12.92 for v in rgb] for c, rgb in INKS[kind].items()}; K['ink'] = [v * .6 for v in look['ink']]; i = look['iris']
+    m = look.get('mouth') or 'woman' if kind == 'painted' else kind; K = {c: [((v / 255 + .055) / 1.055) ** 2.4 if v > 10 else v / 255 / 12.92 for v in rgb] for c, rgb in INKS[m].items()}; K['ink'] = [v * .6 for v in look['ink']]; i = look['iris']
+    if kind == 'painted': return {**K, 'skin': look['skin'], 'lash': look['lash']}
     return {**K, 'irisT': look['top'], 'irisM': look['mid'], 'irisB': look['low'], 'pupil': look['pupil']} if kind == 'girl' else {**K, 'irisM': [min(1, v * 1.7) for v in i], 'pupil': [v * (.06 + .5 * look.get('shine', 0)) for v in i]}
 def face_ink(kind, c, lin, shine):
     m = bpy.data.materials.new(f'{kind} {c}'); g = G(m); em = [v * .1 for v in lin] if c == 'white' else [min(1, v * .25 + k * shine) for v, k in zip(lin, (.44, .05, 1.2))] if c.startswith('iris') else [0, 0, 0]
-    p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': (*lin, 1), 'Roughness': .45, 'Specular IOR Level': .35, 'Emission Color': (*em, 1), 'Emission Strength': 1.5 * float(opt('eyes', 1.6 if STORM else .5))}).outputs[0]
+    base, more = (*lin, 1), {'Roughness': .45, 'Specular IOR Level': .35}
+    if kind == 'painted':  # lids are skin: the grain and blotches of the head, as in render.py
+        ob = g.n('ShaderNodeTexCoord').outputs['Object']; weave, blot = g.noise(ob, 70., 3., .7), g.noise(ob, 8., 4., .6); base = g.mix(.3, base, g.mix(1., base, g.mix(blot, (.62, .58, .58, 1), (1.15, 1.12, 1.1, 1)), 'MULTIPLY'))
+        more = {'Roughness': g.m('ADD', .6, g.m('MULTIPLY', blot, .3)), 'Specular IOR Level': .3, 'Normal': g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .008, 'Height': weave}).outputs[0]}
+    p = g.n('ShaderNodeBsdfPrincipled', {'Base Color': base, **more, 'Emission Color': (*em, 1), 'Emission Strength': 1.5 * float(opt('eyes', 1.6 if STORM else .5))}).outputs[0]
     finish(g, g.n('ShaderNodeMixShader', {0: .8, 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: p}).outputs[0] if c == 'shade' else p); return m
 def no_folds():
     """Two sliders together may fold a piece over (a smile's narrow eye, then shut): what faces backwards, or has no size, is taken away."""
@@ -105,14 +123,14 @@ def face_sliders():
         who = A.name.removesuffix(' skeleton'); mine = [o for o in bpy.data.objects if o.parent == A]; look = WHO[who].look if who in WHO else None; kind = look and look['style']
         old = [o for o in mine if o.name.split('.')[0] == f'{who} face']
         if not kind or not old: continue  # painted eyes, or exported before there were sliders
-        draw = lambda L, gz=(0, 0), bl=0: face(kind, L, gz, bl, look)
+        paint_ = kind == 'painted'; draw = (lambda L, gz=(0, 0), bl=0, **k: painted(look, L, bl, **k)) if paint_ else lambda L, gz=(0, 0), bl=0: [s for s in face(kind, L, gz, bl, look) if look.get('mouth', 1) or s[0].startswith((*EYES, 'shade'))]  # Minecraft expressions: the mouth is on the skin
         lay = {}
         for o in old: lay.setdefault(round(o.location.z, 4), []).append(o)
-        z0, z1 = min(lay), max(lay); K0 = MOOD['neutral']; base = draw(K0); names = [s[0] for s in base]; depth = lambda s: 0 if s[0].startswith('white') or s[0] == 'rim' else 1 if s[0].startswith('iris') or s[0] in ('inside', 'teeth') else 2 if s[0].startswith('pupil') or s[0] in ('tongue', 'teethT') or s[0].startswith(('fang', 'gum')) else 4 if s[0] == 'shade' else 3
+        z0, z1 = min(lay), max(lay); K0 = MOOD['neutral']; base = draw(K0); names = [s[0] for s in base]; depth = lambda s: 0 if s[0].startswith('white') or s[0] == 'rim' else 1 if s[0].startswith('iris') or s[0] in ('inside', 'teeth') else 2 if s[0].startswith('pupil') or s[0] in ('tongue', 'teethT') or s[0].startswith(('fang', 'gum', 'lid')) else 4 if s[0] == 'shade' else 3
         def pts(S):
             V = []
             for s in S:
-                for row in (s[2], s[3]): V += [(x * PXM, (y - 4) * PXM, (z1 - z0 if s[0].startswith('brow') else 0) + .0006 * (1 + depth(s))) for x, y in row]
+                for row in (s[2], s[3]): V += [(x * PXM, (y - 4) * PXM, ((look['browZ'] if paint_ else z1 - z0) if s[0].startswith('brow') else 0) + .0006 * (1 + depth(s))) for x, y in row]
             return np.array(V)
         PXM = .0625; paint = inks(kind, look); V = pts(base); F, MI, cols = [], [], list(paint); a = 0
         for s in base:
@@ -122,11 +140,12 @@ def face_sliders():
         q.shape_key_add(name='Film', from_mix=False); q.shape_key_add(name=ON, from_mix=False); KEY = me.shape_keys; KEY.name = me.name
         q.modifiers.new('No folds', 'NODES').node_group = bpy.data.node_groups.get('Face without folds') or no_folds()
         def add(name, S): b = q.shape_key_add(name=name, from_mix=False); b.value = 0; b.data.foreach_set('co', pts(S).ravel())
-        for m in SHOWN: add(m.capitalize(), draw(MOOD[m]))
+        for m in SHOWN if not paint_ or look['mouth'] else (): add(m.capitalize(), draw(MOOD[m]))
         shut = lambda S, who='RL': [(a, c, t - [0, .3], b) if a.startswith(('white', 'iris', 'pupil')) and a[-1] in who else (a, c, t - [0, .2], b - [0, .2]) if a.startswith('lash') and a[-2] in who else (a, c, t, b) for a, c, t, b in S]  # a little further than shut, for eyes that were wide open
-        add('Blink', shut(draw({**K0, 'cu': MOOD['blink']['cu']}, bl=1)))
+        add('Blink', shut(draw({**K0, 'cu': 0 if paint_ else MOOD['blink']['cu']}, bl=1)))
         if kind == 'girl': add('Wink', shut(draw({**K0, 'wk': 1}), 'R'))
-        for nm, g in (('Look left', (1, 0)), ('Look right', (-1, 0)), ('Look up', (0, 1)), ('Look down', (0, -1))): add(nm, draw(K0, g))
+        if paint_: add('Half closed', draw(K0, half=1)); add('Show brows', draw(K0, brows=1))
+        for nm, g in () if paint_ else (('Look left', (1, 0)), ('Look right', (-1, 0)), ('Look up', (0, 1)), ('Look down', (0, -1))): add(nm, draw(K0, g))
         for nm, d in (('Brows up', {'by': .45}), ('Brows down', {'by': -.36}), ('Brows worried', {'br': .36}), ('Brows angry', {'br': -.36})): add(nm, draw({**K0, **d}))
         # it is there whenever the film shows this face
         T, on = set(), []
