@@ -89,6 +89,7 @@ Offer the 23 second starter story as a first look (not when previews are off): `
 | `audio <name>` | sound only |
 | `render <name> --approved` | the film |
 | `blender <name> 4-6` | experimental: those shots ray-traced in Blender, with sound |
+| `blender <name> file` | experimental: one Blender file with the whole film, to change and render by hand |
 
 Options: `--w --h --fps --jobs`, and `--eyes custom|minecraft` and `--expressions custom|minecraft` to try the other faces for one run. Everything lands in `out/<name>/`. `CHROME_PATH` picks another browser. Fewer `--jobs` helps a small graphics card.
 
@@ -103,6 +104,8 @@ The same animation with ray-traced light, soft shadows and reflections. It needs
 3. **A few shots:** `node make.mjs blender <name> 4-6` makes `out/<name>/blender.mp4`. **The whole film** only after a yes: `node make.mjs blender <name> all --approved`.
 
 Options: `--pct 75` picture size while rendering, `--samples 32`, `--fps 60`. It can be stopped and started again; finished frames are kept until the shot or the options change. Every exported shot takes 200 to 350 MB in `out/<name>/cycles/`, plus about 0.7 GB of pictures for each minute of film. Tell the user the total before you start, and when they are happy with the finished film ask whether to delete that folder. Run long renders in the background.
+
+**A file to edit** (only when the user asks for one): `node make.mjs blender <name> file` (or `4-6 file`) makes `out/<name>/blender-file/film.blend`. It takes minutes, not hours. All shots are on one timeline in the scene *World*, with a marker for each; camera, bodies and lights have keys, and nothing in it is a script. *World* renders pictures into `render/`; the scene *Film* puts them together with titles and sound. Pictures you ray-traced before are in `render/` already, so only changed shots need drawing again. Tell the user to keep the folder together, and with Minecraft textures not to share it.
 
 - It shows what is in the animation: clipping and pops stay. Fix them first with the checks above.
 - Rain, fire, dust, embers, faces, titles and captions come along. Not drawn: water splashes, glowing rings, the moon, light shafts.

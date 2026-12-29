@@ -2,13 +2,15 @@
 // node make.mjs blender <story> 4-6 [--pct 75] [--samples 32] [--fps 60]   those shots with sound  -> out/<story>/blender.mp4
 // node make.mjs blender <story> 4 --frames 30,90                           single pictures to test  -> out/<story>/cycles/<shot>/test/
 // node make.mjs blender <story> all --approved                             the whole film           -> out/<story>/<story>-blender.mp4
+// node make.mjs blender <story> file   (or: 4-6 file)                       one Blender file to change and render by hand -> out/<story>/blender-file/film.blend   (see onefile.py)
 // Finished frames are kept, so it can be stopped and started again. A shot that changed is drawn anew.
 import { spawn, spawnSync } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import ff from '@ffmpeg-installer/ffmpeg';
 import { findBlender } from './find.mjs';
 const stop = (m, k = 1) => { console.log(m); process.exit(k); };
 export async function blenderFilm({ ROOT, story, name, args, pct, samples, frames, fps, w, h, approved }) {
+  const asFile = args.includes('file'); args = args.filter(a => a !== 'file'); if (asFile && !args.length) args = ['all'];
   const all = args.includes('all'); if (!args.length) stop('Name the shots, for example: node make.mjs blender ' + name + ' 4-6   (or "all")');
-  if (all && !frames && !approved) stop('Stop: the whole film in Blender takes hours. Use --approved only after the user has seen a test and said yes.', 2);
+  if (all && !frames && !approved && !asFile) stop('Stop: the whole film in Blender takes hours. Use --approved only after the user has seen a test and said yes.', 2);
   if (!(pct >= 1 && pct <= 100) || !(samples >= 1)) stop('--pct goes from 1 to 100, --samples from 1 up.'); if (frames && !/^\d+(,\d+)*$/.test(frames)) stop('--frames wants numbers, for example 30,90');
   const B = findBlender(); if (!B) stop('Blender was not found. Install Blender 4.5 LTS or set BLENDER to its program. The normal renderer works without it.'); if (!B.ok) stop(`Found Blender ${B.version}, but this needs 4.2 to 4.5 LTS (set BLENDER to one). The normal renderer works without it.`);
   const S = story.shots, nums = all ? S.map((_, i) => i + 1) : [...new Set(args.flatMap(r => r.split(',')).filter(Boolean).flatMap(r => { const [a, b = a] = r.split('-').map(Number); if (!(a >= 1 && b >= a && b <= S.length)) stop('bad shot range: ' + r); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }))];
@@ -16,6 +18,10 @@ export async function blenderFilm({ ROOT, story, name, args, pct, samples, frame
   const node = (...a) => { const r = spawnSync(process.execPath, [path.join(ROOT, 'make.mjs'), ...a], { stdio: 'inherit' }); if (r.status) stop('stopped at: ' + a.slice(0, 2).join(' ')); };
   const ffm = a => { if (spawnSync(ff.path, ['-y', '-loglevel', 'error', ...a], { stdio: 'inherit' }).status) stop('ffmpeg failed'); };
   console.log(`Blender ${B.version}`); node('dump', name, ...ids, '--fps', String(fps), '--w', String(w), '--h', String(h));
+  if (asFile) { // everything on one timeline in one file; nothing is ray-traced here
+    node('audio', name); const to = path.join(OUT, 'blender-file'), flats = S.filter(s => s.plain).map(s => String(s.id)), a = ['-b', '--factory-startup', '-P', path.join(ROOT, 'blender', 'onefile.py'), '--', OUT, to, '--pct', String(pct), '--samples', String(samples), ...(all ? [] : ['--shots', ids.join(',')]), ...(flats.length ? ['--plain', flats.join(',')] : []), ...(story.blender || '').split(' ').filter(Boolean)];
+    const r = spawnSync(B.exe, a, { encoding: 'utf8', maxBuffer: 1e8 }), done = /^SAVED.*$/m.exec(r.stdout || ''); if (r.status || !done) stop((r.stdout + r.stderr).slice(-2500) + '\nThe Blender file was not made.'); console.log(done[0]); return;
+  }
   const script = path.join(ROOT, 'blender', 'render.py');
   for (const s of ids) {
     const D = dir(s), N = info(s).frames - 1, jpg = path.join(D, frames ? 'test' : 'jpg'), mark = path.join(D, 'made-from.txt'), sum = crypto.createHash('sha1'); for (const f of [path.join(D, 'scene.json'), path.join(D, 'data.bin'), script]) sum.update(fs.readFileSync(f));

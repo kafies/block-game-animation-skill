@@ -81,6 +81,7 @@ Measured on a laptop with 32 GB and an RTX 4060:
 | Checking a story | about 2 GB for each check that runs at the same time, up to 6 at once |
 | Rendering a film | about 3 GB for each hidden browser, up to 3 at once: 8.5 GB at most |
 | Blender finish (experimental) | about 7 GB for our largest film, and about 2 GB on the graphics card |
+| Blender file (experimental) | making it: up to 4.5 GB. Rendering a three-minute film from it: about 8 GB, and 2.5 GB on the graphics card |
 
 The skill looks at your free memory when it starts and runs fewer things at once if there is little, which takes longer. `--jobs 1` makes a render use a single browser. A computer with 16 GB is a good start; 8 GB is untested. Close games and other heavy programs while a film renders.
 
@@ -282,6 +283,7 @@ You never have to type these: your agent runs them for you. By hand, run them in
 | `node make.mjs glitch first-light` | checks every picture of the finished video for flicker and jumps |
 | `node make.mjs render first-light --approved` | makes the finished film. `--approved` means you have seen the storyboard and said "render" |
 | `node make.mjs blender first-light 2-3` | experimental: makes shots 2 and 3 again in Blender, with finer light |
+| `node make.mjs blender first-light file` | experimental: saves the whole film as one Blender file that you can change yourself |
 
 Short commands for lite stories (`my-story` is the name you give your story):
 
@@ -332,6 +334,29 @@ node make.mjs blender first-light 2-3              # two shots, with sound
 - **You see a test first**: a picture or two and a time estimate. The whole film needs a separate yes.
 - **Nothing to install or open.** There is no add-on. The shot is exported to files, and Blender renders them in the background without touching your own projects.
 - **Blender in an unusual place?** Set `BLENDER` to the full path of the program.
+
+### The whole film as one Blender file
+
+Want to change things by hand? Ask for "a Blender file", or run:
+
+```
+node make.mjs blender first-light file             # the whole film
+node make.mjs blender first-light 2-3 file         # only shots 2 and 3
+```
+
+You get `out/<story>/blender-file/film.blend`. It has two scenes:
+
+- **World** holds every shot with all its movement on one timeline, with a marker for each shot. Camera, lights and characters have normal keys you can move.
+- **Film** puts the finished pictures, titles and sound together into a video.
+
+Change a shot in *World*, render its frames, then render *Film*. If you rendered the film in Blender before, those pictures are already inside, so only the shots you changed need rendering.
+
+- **It is quick to make**: about half a minute for three shots, and a few minutes for a whole film. Nothing is ray-traced until you press render.
+- **It is small**: things that stay the same are stored once. Three shots of First Light became a 44 MB file, and a film of three minutes 264 MB. The faces, words and sound lie next to it, so keep the folder together.
+- **Tokens: about 1,000 to 2,000, an estimate from the text involved.** Your computer does the work; the agent only runs one command.
+- **Bending arms and legs are stored as moving shapes, not bones.** You can move, turn, hide or recolour them, but not pose them like a rig.
+- **Changes stay in the Blender file.** The story file does not change with it.
+- **Made with your own Minecraft textures? Then keep the file to yourself**, because the textures are inside.
 
 **Good to know**
 
