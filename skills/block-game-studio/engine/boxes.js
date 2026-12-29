@@ -15,22 +15,30 @@ export function touch(a, b) {
 }
 const inv = (b, v) => { let o = [0, 0, 0]; for (let m = 0; m < 3; m++) o = add(o, b.X[m], dot(b.X[m], v) * b.ii[m]); return o; };
 export class Boxes {
-  /** floor: height of the ground; walls: [z, z]; g: gravity; rate: steps a second; soft(box, speed): how deep this blow drives the box into the ground. */
-  constructor({ floor, walls = [-1e9, 1e9], g = 17, rate = 240, soft = () => 0 }) { Object.assign(this, { floor, walls, g, rate, soft }); this.B = []; this.skip = new Set(); this.t = 0; }
+  /** floor: height of the ground, or (x, z) => height; walls: [z, z]; g: gravity; rate: steps a second; soft(box, speed): how deep this blow drives the box into the ground. */
+  constructor({ floor, walls = [-1e9, 1e9], g = 17, rate = 240, soft = () => 0 }) { Object.assign(this, { floor, walls, g, rate, soft }); this.B = []; this.skip = new Set(); this.t = 0; this.n = 0; if (typeof floor !== 'function') this.floor = () => floor; }
   /** e: half sizes. led: true while somebody else moves it: it pushes, but nothing pushes it. */
-  add(e, p, q, tag) { const m = e[0] * e[1] * e[2] * 8, b = { id: this.B.length, e, p, q, tag, m, im: 1 / m, ii: [1, 2, 0].map((j, i) => { const k = [2, 0, 1][i]; return 3 / (m * (e[j] ** 2 + e[k] ** 2)); }), v: [0, 0, 0], w: [0, 0, 0], r: len(e), led: true, still: 0, deep: 0, X: axes(q) }; this.B.push(b); return b; }
+  add(e, p, q, tag, density = 1) { const m = e[0] * e[1] * e[2] * 8 * density, b = { id: this.n++, e, p, q, tag, m, im: 1 / m, ii: [1, 2, 0].map((j, i) => { const k = [2, 0, 1][i]; return 3 / (m * (e[j] ** 2 + e[k] ** 2)); }), v: [0, 0, 0], w: [0, 0, 0], r: len(e), led: true, still: 0, deep: 0, X: axes(q) }; this.B.push(b); return b; }
+  /** Takes boxes out; whatever slept wakes up, because it may have lain on them. */
+  drop(list) { const s = new Set(list); this.B = this.B.filter(b => !s.has(b)); for (const b of this.B) if (b.asleep) { b.asleep = false; b.still = 0; } }
+  /** Which boxes are near enough to touch: sorted along x, so that a big heap stays quick. */
+  pairs() {
+    const B = this.B, O = B.map((b, i) => [b.p[0] - b.r, b.p[0] + b.r, i]).sort((a, b) => a[0] - b[0] || a[2] - b[2]), P = [];
+    for (let m = 0; m < O.length; m++) { const [, end, i] = O[m], a = B[i], ia = a.led || a.asleep; for (let n = m + 1; n < O.length && O[n][0] <= end; n++) { const j = O[n][2], b = B[j]; if (ia && (b.led || b.asleep) && (a.led && b.led || a.asleep && b.asleep || !a.v[0] && !a.v[1] && !a.v[2] && !b.v[0] && !b.v[1] && !b.v[2])) continue; if (abs(a.p[1] - b.p[1]) > a.r + b.r || abs(a.p[2] - b.p[2]) > a.r + b.r) continue; P.push(i < j ? [i, j] : [j, i]); } }
+    return P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  }
   /** All places where boxes touch now. */
   contacts() {
     const C = [], B = this.B, put = (a, b, n, pts) => { for (const [p, d] of pts) C.push({ a, b, n, p, d, j: 0, jt: [0, 0] }); };
-    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (a.led && b.led || a.asleep && b.asleep) continue; const d = add(b.p, a.p, -1), r = a.r + b.r; if (dot(d, d) > r * r) continue; const k = i * 999 + j, c = touch(a, b); if (!c) { this.skip.delete(k); continue; } if (!this.skip.has(k)) put(a, b, c.n, c.pts); }
-    for (const b of B) { if (b.led || b.asleep) continue; const low = [], za = [], zb = [], lim = this.floor - b.deep; for (let i = 0; i < 8; i++) { let p = b.p; for (let m = 0; m < 3; m++) p = add(p, b.X[m], b.e[m] * (i >> m & 1 ? 1 : -1)); if (p[1] < lim) low.push([p, lim - p[1]]); if (p[2] < this.walls[0]) za.push([p, this.walls[0] - p[2]]); if (p[2] > this.walls[1]) zb.push([p, p[2] - this.walls[1]]); }
+    for (const [i, j] of this.pairs()) { const a = B[i], b = B[j], d = add(b.p, a.p, -1), r = a.r + b.r; if (dot(d, d) > r * r) continue; const k = a.id * 4096 + b.id, c = touch(a, b); if (!c) { this.skip.delete(k); continue; } if (!this.skip.has(k)) put(a, b, c.n, c.pts); }
+    for (const b of B) { if (b.led || b.asleep) continue; const low = [], za = [], zb = [], top = this.floor; for (let i = 0; i < 8; i++) { let p = b.p; for (let m = 0; m < 3; m++) p = add(p, b.X[m], b.e[m] * (i >> m & 1 ? 1 : -1)); const lim = top(p[0], p[2]) - b.deep; if (p[1] < lim) low.push([p, lim - p[1]]); if (p[2] < this.walls[0]) za.push([p, this.walls[0] - p[2]]); if (p[2] > this.walls[1]) zb.push([p, p[2] - this.walls[1]]); }
       put(null, b, [0, 1, 0], low); put(null, b, [0, 0, 1], za); put(null, b, [0, 0, -1], zb); }
     return C;
   }
   step() {
     const dt = 1 / this.rate, B = this.B; this.t += dt; for (const b of B) { b.X = axes(b.q); if (!b.led && !b.asleep) b.v[1] -= this.g * dt; } const C = this.contacts(), O = [0, 0, 0], at = (b, r) => b ? add(b.v, cross(b.w, r)) : O;
     for (const c of C) { const { a, b, n, p } = c; c.ra = a ? add(p, a.p, -1) : O; c.rb = add(p, b.p, -1); const u = add(at(b, c.rb), at(a, c.ra), -1), vn = dot(u, n); c.vn = vn;
-      if (!a && n[1] && vn < -1.5) { const d = this.soft(b, -vn); if (d > b.deep) b.deep = d; b.hit ??= this.t; b.land ??= this.t; } else if (vn < -1.5) { b.hit ??= this.t; if (a) a.hit ??= this.t; } // soft ground gives way and swallows the blow
+      if (!a && n[1] && vn < -1.5) { const d = this.soft(b, -vn); if (d > b.deep) b.deep = d; b.hit ??= this.t; b.land ??= this.t; } else if (vn < -1.5) { b.hit ??= this.t; if (a) a.hit ??= this.t; if (a?.tag === 'earth') b.land ??= this.t; if (b.tag === 'earth') a.land ??= this.t; } // soft ground gives way and swallows the blow
       if (vn < -.5) { for (const o of [a, b]) if (o?.asleep) { o.asleep = false; o.still = 0; } } const mob = o => o && !o.led && !o.asleep, kk = L => { let k = 0; for (const [o, r] of [[a, c.ra], [b, c.rb]]) if (mob(o)) k += o.im + dot(cross(inv(o, cross(r, L)), r), L); return k; };
       const s = abs(n[0]) < .7 ? cross(n, [1, 0, 0]) : cross(n, [0, 1, 0]), l = len(s); c.T = [s.map(v => v / l)]; c.T.push(cross(n, c.T[0])); c.ma = mob(a); c.mb = mob(b); c.k = kk(n); c.kt = c.T.map(kk); c.bias = min(2.5, max(0, c.d - .01) * 14) + (vn < -2 ? -vn * .06 : 0); }
     const push = (c, L, j) => { if (c.mb) { c.b.v = add(c.b.v, L, j * c.b.im); c.b.w = add(c.b.w, inv(c.b, cross(c.rb, L)), j); } if (c.ma) { c.a.v = add(c.a.v, L, -j * c.a.im); c.a.w = add(c.a.w, inv(c.a, cross(c.ra, L)), -j); } };

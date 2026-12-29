@@ -13,6 +13,7 @@ export class Spray {
       void main(){float r=length(u);if(r>1.)discard;float A;vec3 c;vec3 N=normalize(vec3(u,.9*sqrt(1.-r*r)+.1));
         if(k.y<.5){float q=fb(u*1.7+k.z*91.);float e=.012;float gx=fb((u+vec2(.12,0.))*1.7+k.z*91.)-q,gy=fb((u+vec2(0.,.12))*1.7+k.z*91.)-q;N=normalize(N-vec3(gx,gy,0.)*3.2);A=smoothstep(.0,.55,(1.-r)*1.15-(1.-q)*.72+.12);c=mix(vec3(.2,.19,.2),vec3(.42,.4,.4),q)*(amb*(.55+.45*N.y)+sunC*max(dot(N,ld),0.)*.5+near*(.35+.3*N.z));}
         else if(k.y<1.5){float r2=r+(n(u*1.9+k.z*53.)-.5)*.75;A=smoothstep(.85,.4,r2);vec3 body=vec3(.62,.72,.84);float rim=.25;c=body*(amb*(.7+.5*rim)+sunC*.35+near*.75)+(amb+near)*smoothstep(.45,.0,length(u-vec2(-.15,.2)))*1.5;}
+        else if(k.y>4.5){float z=k.z*6.283;vec2 o=vec2(cos(z),sin(z))*.42*(1.-k.w*.35);A=smoothstep(1.,.9,r)*smoothstep(k.w*1.5-.16,k.w*1.5+.02,length(u-o)+.0001);c=(vec3(.95,.93,.96)*(.55+.45*N.y)*(amb+sunC*.4+near*.6)+vec3(.5,.47,.46)*(1.-k.w))/max(k.w,.02);} // puff: k = how far it has hollowed out
         else if(k.y>3.5){A=smoothstep(1.,.2,r);c=mix(vec3(2.6,.28,.03),vec3(5.5,2.6,.8),k.w)/max(k.w,.05);} // ember: k = heat
         else if(k.y>2.5){vec2 o=u*1.25+k.z*91.;float q=fb(o+vec2(fb(o*1.3+3.),fb(o*1.3+11.))*1.1),T=clamp(k.w*(1.25-r*.7)+(q-.5)*1.5-.12,0.,1.);A=smoothstep(.02,.4,(1.-r)*1.2-(1.-q)*.55);
           c=mix(vec3(.045,.03,.035),vec3(.9,.07,.012),smoothstep(.08,.34,T));c=mix(c,vec3(2.7,.62,.06),smoothstep(.3,.6,T));c=mix(c,vec3(4.6,2.5,.75),smoothstep(.62,.95,T));c=c/max(k.w,.05);} // fire: k = heat; white-yellow heart, orange lobes, red rims, then soot
@@ -21,7 +22,7 @@ export class Spray {
     this.m.name = 'fx'; this.m.frustumCulled = false; this.m.renderOrder = 6; S.add(this.m);
   }
   begin() { this.L.length = 0; }
-  /** p: middle, size: half width, kind: 0 dust or mist, 1 drop, 2 white water; v: direction of flight, st: how much longer than wide. */
+  /** p: middle, size: half width, kind: 0 dust or mist, 1 drop, 2 white water, 3 fire, 4 ember, 5 puff; v: direction of flight, st: how much longer than wide. */
   put(x, y, z, size, kind, al, { v, st = 0, seed = 0, k = 1 } = {}) { this.L.push([x, y, z, size, v ? v[0] : 0, v ? v[1] : 0, v ? v[2] : 0, st, al, kind, seed, k]); }
   /** Dust cloud. a: age */
   dust(p, a, { n = 14, seed = 1, size = 1.1, life = 2.2, sp = 2.4, up = .5, fall = 0, spread = [1, .3, 1], al = .75, k = 1 } = {}) { if (a < 0 || a > life) return; const r = rng(seed * 97 + 13), u = a / life, e = 1 - exp(-a * 2.6); for (let i = 0; i < n; i++) { const th = r() * 2 * PI, v = sp * (.25 + r()), h = r(), s = size * (.5 + r() * .8) * (.4 + 1.25 * e); this.put(p.x + (r() - .5) * 2 * spread[0] + cos(th) * v * e / 1.6, p.y + (h - .5) * 2 * spread[1] + up * a * (.4 + h) - fall * a * a * (.3 + .5 * r()), p.z + (r() - .5) * 2 * spread[2] + sin(th) * v * e / 1.6, s, 0, al * ss(0, .09, a) * (1 - ss(.35, 1, u)), { seed: r(), k }); } }
@@ -34,6 +35,18 @@ export class Spray {
   embers(p, a, { n = 60, seed = 1, sp = 7, up = 4, life = 1.3, g = 7, size = 1, spread = .4, dir } = {}) {
     if (a < 0 || a > life * 1.4) return; const r = rng(seed * 41 + 17); for (let i = 0; i < n; i++) { const th = r() * 6.28, el = r() * 2 - 1, c = sqrt(1 - el * el), v = sp * (.15 + r() ** 2), L = life * (.4 + r()), h = 1 - a / L, o = [r() - .5, r() - .5, r() - .5], s = r(), rise = r(); if (h < 0) continue; const d = 1.6, f = (1 - exp(-d * a)) / d, vx = cos(th) * c * v + (dir ? dir.x * v : 0), vz = sin(th) * c * v + (dir ? dir.z * v : 0), vy = el * v * .7 + up * (.3 + rise) + (dir ? dir.y * v : 0), G2 = g / d, w = sin(a * 7 + i) * .12 * a; const X = exp(-d * a), V3 = [vx * X, (vy + G2) * X - G2, vz * X], q = hypot(...V3);
       this.put(p.x + o[0] * 2 * spread + vx * f + w, p.y + o[1] * 2 * spread + (vy + G2) * f - G2 * a, p.z + o[2] * 2 * spread + vz * f - w, (.012 + .026 * s * s) * size, 4, ss(0, .25, h), { v: V3, st: min(6, q * .7), seed: s, k: max(.05, h) }); }
+  }
+  /** A small fire that keeps burning, with smoke that climbs and drifts. t: any running time, k: size in blocks, on: 0..1 how far it has caught. */
+  burn(p, t, { k = .8, seed = 1, on = 1, smoke = 1 } = {}) {
+    if (on <= 0) return; const r = rng(seed * 83 + 7), loop = (n, L, f) => { for (let i = 0; i < n; i++) { const o = r(), a = r(), b = r(), q = r(), x = t / L + o, u = x - Math.floor(x), w = Math.floor(x) * 2.4; f(u, a * 6.283 + w, b, (q + w) % 1); } };
+    loop(9, .75, (u, th, d, q) => this.put(p.x + cos(th) * d * .45 * k * (1 - u * .7), p.y + (.1 + u * 1.35) * k, p.z + sin(th) * d * .45 * k * (1 - u * .7), k * on * (.42 - .26 * u), 3, on * ss(0, .12, u) * (1 - ss(.6, 1, u)), { seed: q, k: max(.08, .95 - .6 * u) }));
+    if (smoke) loop(8, 3.4, (u, th, d, q) => this.put(p.x + cos(th) * .3 * k + u * u * 1.6, p.y + (1.1 + u * 4.6) * k, p.z + sin(th) * .3 * k, k * (.35 + 1.1 * u), 0, .3 * smoke * on * ss(0, .15, u) * (1 - ss(.45, 1, u)), { seed: q, k: .45 }));
+    loop(3, 1.6, (u, th, d, q) => this.put(p.x + cos(th) * (.3 + u * .8) * k, p.y + (.6 + u * 3) * k, p.z + sin(th) * (.3 + u * .8) * k, .022, 4, on * (1 - u), { seed: q, k: 1 - .7 * u }));
+  }
+  /** The round pale puffs of a block-game explosion: they swell, hollow out into rings and sickles, and are gone. R: how far they spread. */
+  puffs(p, a, { n = 9, R = 2.4, size = 1.1, seed = 1, life = .62, up = .8 } = {}) {
+    const r = rng(seed * 61 + 31); for (let i = 0; i < n; i++) { const th = (i + r() * .7) / n * 6.283, el = r() * 1.5 - .45, d = .35 + .65 * r(), late = .02 + .12 * r(), L = life * (.65 + .5 * r()), s = size * (.5 + .7 * r()), q = r(), u = (a - late) / L; if (u <= 0 || u >= 1) continue; const e = 1 - (1 - u) ** 3, D = R * d * (.3 + .7 * e), c = cos(el);
+      this.put(p.x + cos(th) * c * D, p.y + sin(el) * D + up * e, p.z + sin(th) * c * D, s * (.25 + .75 * e), 5, 1 - ss(.8, 1, u), { seed: q, k: max(.02, ss(.22, 1, u)) }); }
   }
   /** Shock wave: a flat ring of dust racing over the ground. */
   shock(p, a, { R = 7, n = 70, seed = 1, life = .9, size = .55, al = .5 } = {}) { if (a < 0 || a > life) return; const r = rng(seed * 19 + 23), u = a / life, D = R * (1 - (1 - u) ** 2.6); for (let i = 0; i < n; i++) { const th = (i + r()) / n * 6.28, k = .82 + r() * .22, s = size * (.4 + .7 * r()) * (.5 + 1.1 * u); this.put(p.x + cos(th) * D * k, p.y + s * .45 + r() * .5 * u, p.z + sin(th) * D * k, s, 0, al * ss(0, .06, a) * (1 - ss(.3, 1, u)), { seed: r(), k: .9 }); } }

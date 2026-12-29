@@ -48,7 +48,7 @@ Wordless. Hook in the first seconds, one wish or one bond, a turn, a warm last p
 
 ## Only when needed
 - Blender finish (experimental): the Blender part of `SKILL.md`.
-- Storms, collapses, magic, more than two fighters at once: the kit does not do them. Say so and offer full mode (`SKILL.md`), which costs more tokens. One film can mix both only by being written in full mode.
+- Storms, explosions, collapses, magic, more than two fighters at once: the kit does not do them. Say so and offer full mode (`SKILL.md`), which costs more tokens. One film can mix both only by being written in full mode.
 
 **New mob:** Every new mob gets this too: its eye pixels as a line in `EYES` (`engine/core.js`), then `mobEyes()` and `blinker()` in its function and `shut` in its `set()`, exactly as in `creeper()`. Look at it with `shut: 1` once. Leave it out only for glowing eyes or a mob without eyes.
 

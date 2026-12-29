@@ -65,7 +65,7 @@ The last line makes the 23 second starter film in `out/first-light/clip.mp4`. Fo
 
 | What | Size |
 |---|---|
-| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 100 MB) |
+| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 135 MB) |
 | After `npm install` | about 145 MB more |
 | A finished film, 1080x1920 at 60 fps | about 30 to 60 MB a minute |
 | Blender finish (experimental) | **200 to 350 MB for every shot**, plus about 0.7 GB of pictures for every minute of film |
@@ -97,7 +97,20 @@ Click a film to open its clip. The clips are silent; films you render have sound
 
 All four are made in full mode and are in this repository as plain story files, ready to change. [Three lite films](#lite-mode) are further down.
 
-### New: bridges that collapse with real weight
+### New: explosions that blow buildings apart
+
+<a href="docs/media/house-falls.mp4"><img src="docs/media/house-falls.gif" alt="A creeper blows the corner off a wooden house, then two charges bring down a stone tower that leaves a jagged ruin" width="480"></a>
+
+Ask for TNT or a creeper next to a building. Blocks fly, the ground gets a crater, and what lost its support comes down.
+
+- **The blast** gets weaker with distance and with every block in its way. Stone holds out longer than wood, glass shatters.
+- **The building** stands on its own blocks. Where too little is left to carry the weight, the next part breaks and falls.
+- **The pieces** are solid. They hit each other, pile up and stay there. Every heavy blow throws up dust, and broken wood can go on burning.
+- **Without a blast** it works too: say which wall gives way.
+
+Full mode only. People and mobs are not thrown by the blast yet, and small splinters are only for show. A big building takes some seconds to work out before the first picture. The clip comes from a small example you can change: [house-falls.js](skills/block-game-studio/stories/house-falls.js).
+
+### Bridges that collapse with real weight
 
 <a href="docs/media/bridge-falls.mp4"><img src="docs/media/bridge-falls.gif" alt="A burning stone bridge breaks over the sea and sinks, then another crashes onto a meadow, digs holes and stays lying in a heap" width="480"></a>
 
@@ -107,7 +120,7 @@ Ask for a bridge collapse and say where it breaks. The road cracks, bends down, 
 - **Over land** every stone is solid and has weight. The stones hit each other, slide, pile up and stay there. They hardly bounce: they dig holes in the ground and throw up earth.
 - Fires on the bridge fall with it, and dust and embers trail behind.
 
-A small physics engine works out the fall once, before the first picture is drawn, so the film comes out the same every time. The clip is a small example you can change: [bridge-falls.js](skills/block-game-studio/stories/bridge-falls.js). Full mode only, and only for bridges so far: houses and explosions do not break apart like this yet.
+A small physics engine works out the fall once, before the first picture is drawn, so the film comes out the same every time. The clip is a small example you can change: [bridge-falls.js](skills/block-game-studio/stories/bridge-falls.js). Full mode only.
 
 ## Four questions, then action
 
@@ -236,7 +249,7 @@ Each film was made twice from the same written brief, by two fresh agents that d
 
 - **Ready-made sword fights are not perfect.** A sword can still flick or swing oddly, brush a body or tremble for a moment. The check lists where. A fight that has to look great needs hands-on fixing, spot by spot, or full mode.
 - Fights are one against one, from nine moves: charge, strike, duck, push, throw, rise, and the endings helmet, beat and finish.
-- No storms, magic, collapses or big battles. Those need full mode.
+- No storms, magic, explosions, collapses or big battles. Those need full mode.
 
 **Both modes**
 
@@ -272,7 +285,7 @@ story file ──► three.js scene ──► headless Chrome ──► ffmpeg �
 
 - **Characters that act**: jointed bodies, planted feet, faces that blink, glance and change.
 - **Fights with weight**: blades that meet, bodies that react, hits that can land on the beat of the music.
-- **Things that break**: bridges that tear into heavy slabs, splash into water, or crash onto land and leave holes.
+- **Things that break**: houses and towers that blow apart or cave in, bridges that tear into heavy slabs and crash into water or onto land.
 - **Big landscapes**: two kilometres of hills, forests and rivers, with no visible edge.
 - **Weather and light**: rain, fire, lightning, dusk, seasons, depth of field.
 - **Checks before you look**: the engine reports clipping, sliding feet, walking on the spot, trembling, hidden characters and blows that miss. A finished video is compared picture by picture for flicker and jumps.

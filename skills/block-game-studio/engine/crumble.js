@@ -3,8 +3,9 @@
 // over land they are solid boxes (boxes.js): they push each other, pile up and never go into one another. Soft ground swallows the blow, so a heavy stone hardly hops: it leaves a hole of bare earth and stays.
 import { THREE, V, ss, rng, Voxels } from './core.js';
 import { Boxes } from './boxes.js';
+import { Rubble } from './rubble.js';
 const { sin, cos, PI, max, min, hypot, abs, sqrt, floor } = Math, GR = 17;
-export class Crumble {
+export class Crumble extends Rubble {
   /**
    * parts: [[voxels, z offset], ...]; y: deck height, x: offset of the meshes, water: height of the water, or ground: height of the land below (one of the two); flames: [[x, y, z, size]] that ride on the stones; spray: a Spray.
    * land: the Voxels of that ground, before mesh() is called on them: the stones then make real holes in it.
@@ -17,7 +18,7 @@ export class Crumble {
     return Array.from({ length: n }, (_, i) => { const z = [z0 + i * L, z0 + (i + 1) * L]; return i === f ? { z, at } : { z, at: at + delay * abs(i - f), hinge: z[i < f ? 0 : 1], al: 1.6, tear: .8 }; });
   }
   constructor(S, { parts, y, x = -.5, water, ground, land, slabs, walls = [slabs[0].z[0], slabs.at(-1).z[1]], flames = [], storm, spray, bursts = [] }) {
-    Object.assign(this, { S, y, x, water, ground, walls, spray, z0: slabs[0].z[0], z1: slabs.at(-1).z[1] }); const all = new Map(), r = rng(77);
+    super(); Object.assign(this, { S, y, x, water, ground, walls, spray, z0: slabs[0].z[0], z1: slabs.at(-1).z[1] }); const all = new Map(), r = rng(77);
     for (const [v, dz] of parts) for (const [k, t] of v.m) { const [a, b, c] = k.split(',').map(Number); all.set(`${a},${b},${c + dz}`, t); }
     const dry = ground !== undefined, saw = (i, x) => i < 1 || i >= slabs.length ? 0 : dry ? [0, 1, -1, 1][(floor((x + 60) / 3) + i) % 4] : [0, 1, -1, 1, 0, -1, 0][(x * 5 + i * 3 + 700) % 7] + (x % 3 ? 0 : i % 2 ? 1 : -1) * .6, cut = (i, x) => slabs[i - 1].hinge === slabs[i].z[0] ? -Math.abs(saw(i, x)) : saw(i, x); // the breaks are ragged, never straight
     this.P = slabs.map((s, i) => { const seeds = []; for (let a = -5; a <= 5.1; a += 5) for (let k = s.z[0] + 1.4; k < s.z[1]; k += 2.9) seeds.push([a + (r() - .5) * 2.6, k + (r() - .5) * 1.8, []]); return { ...s, i, seeds, B: [] }; });
@@ -30,13 +31,6 @@ export class Crumble {
         if (ground !== undefined) { this.L.push(l); continue; } let lo = p.at, hi = p.at + 6; for (let i = 0; i < 26; i++) { const q = (lo + hi) / 2; this.where(l, q).y + this.y < water + .6 ? hi = q : lo = q; } l.tw = hi; const A = this.where(l, hi - .02), C = this.where(l, hi); l.v = C.pos.clone().sub(A.pos).multiplyScalar(50); l.hit = C.pos; this.L.push(l); } }
     this.holes = []; if (dry) { this.pile(ground - y, land ? 1 : .3); if (land) this.dig(S, land); }
     this.F = flames.map(f => { const k = `${floor(f[0] + .5)},${floor(f[2])}`, l = this.L.find(l => l.set.has(k)) || this.L[0], m = storm.flames([[0, 0, 0, f[3] || 1]]); S.add(m); return { m, l, p: V(f[0] - x - l.m.x, f[1] - y - l.m.y, f[2] - l.m.z) }; });
-  }
-  /** Cuts a slab into stones that are true boxes, so that what is seen is exactly what collides. */
-  boxes(B, r) {
-    const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const b of B) for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], b[i]); hi[i] = max(hi[i], b[i] + 1); } const d = lo.map((v, i) => hi[i] - v), vol = Q => { if (!Q.length) return 1e9; let v = 1; for (let i = 0; i < 3; i++) { let a = 9e9, c = -9e9; for (const b of Q) { a = min(a, b[i]); c = max(c, b[i] + 1); } v *= c - a; } return v; };
-    const full = d[0] * d[1] * d[2] === B.length, k = d.indexOf(max(...d)); if (full && d[k] <= 4) return [B]; let best = 1e9, K = k, at = lo[k] + min(d[k] - 1, max(1, Math.round(d[k] / 2 + (r() - .5) * 1.6)));
-    if (!full) for (let i = 0; i < 3; i++) for (let c = lo[i] + 1; c < hi[i]; c++) { const v = vol(B.filter(b => b[i] < c)) + vol(B.filter(b => b[i] >= c)); if (v < best) { best = v; K = i; at = c; } }
-    return [...this.boxes(B.filter(b => b[K] < at), r), ...this.boxes(B.filter(b => b[K] >= at), r)];
   }
   /** The fall over land, worked out once: a slab swings on its hinge until it tears off or strikes something, from then on its stones are free. Heights are relative to the road. */
   pile(floor_, soft) {
@@ -52,17 +46,6 @@ export class Crumble {
   }
   /** Stones at a free edge sink a little before the break, as far as nothing lies under or over them in the way. */
   cracks() { for (const l of this.L) if (l.want && !this.L.some(m => m !== l && m.p === l.p && abs(m.m.x - l.m.x) < m.e[0] + l.e[0] - .1 && abs(m.m.z - l.m.z) < m.e[2] + l.e[2] - .1)) l.crack = l.want; }
-  /** Remembers which blocks of the ground a stone presses down, and when. */
-  tread(l, [c, R], t, floor_, deep) { if (c.y - this.low(l, R) > floor_ + .05) return; const q = V(), g = this.feet; for (const b of l.B) { q.set(b[0] + .5, b[1] + .5, b[2] + .5).sub(l.m).applyQuaternion(R).add(c); if (q.y > floor_ + .62) continue; const k = `${floor(q.x + this.x)},${floor(q.z)}`, o = g.get(k), d = -max(.4, deep + .12); if (!o) g.set(k, [d, t]); else o[0] = min(o[0], d); } }
-  /** Holes where stones strike the bare ground: its own blocks go down under the stone, less around it, and a loose ring is pushed up. */
-  dig(S, land) {
-    const g = this.ground, r = rng(411), foot = this.feet, ring = new Map(), put = (k, d, t) => { const o = ring.get(k); if (!o) ring.set(k, [d, t]); else { o[0] = min(o[0], d); o[1] = min(o[1], t); } }, G = new Map(), group = (k, i) => { if (!G.has(k)) G.set(k, { old: new Voxels(), lv: new Map() }); const o = G.get(k); if (i === undefined) return o.old; if (!o.lv.has(i)) o.lv.set(i, new Voxels()); return o.lv.get(i); };
-    for (const [k, [, t]] of foot) { const [x, z] = k.split(',').map(Number); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const m = max(abs(i), abs(j)), c = `${x + i},${z + j}`, u = r(); if (!m || foot.has(c)) continue; if (m === 1) put(c, u < .75 ? -.28 : -.12, t); else if (u < .06) put(c, u < .03 ? .3 : .16, t); } }
-    for (const [k, [d, t]] of [...foot, ...ring]) { const [x, z] = k.split(',').map(Number); if (!land.has(x, g - 1, z) || land.has(x, g, z)) continue; const y = land.m.get(`${x},${g - 1},${z}`), at = Math.round(t * 12) / 12; group(at).set(x, g - 1, z, y); group(at, Math.round(d * 10) / 10).set(x, g - 1, z, ['grass', 'path', 'dirt'].includes(y) ? 'coarse_dirt' : y); land.set(x, g - 1, z, null); }
-    const add = v => { const o = new THREE.Group(); o.add(v.mesh()); o.name = 'bridge'; S.add(o); return o; }; for (const [tw, o] of G) this.holes.push({ tw, old: add(o.old), lv: [...o.lv].map(([d, v]) => [d, add(v)]) });
-  }
-  /** How far the lowest corner of a stone lies below its middle when it is turned by R. */
-  low(l, R) { const E = new THREE.Matrix4().makeRotationFromQuaternion(R).elements; return -(E[1] * l.o.x + E[5] * l.o.y + E[9] * l.o.z) + abs(E[1]) * l.e[0] + abs(E[5]) * l.e[1] + abs(E[9]) * l.e[2]; }
   /** Keeps a slab or stone out of the cliffs: what would go in slides along the rock. */
   keep(l, c, R) { const E = new THREE.Matrix4().makeRotationFromQuaternion(R).elements, m = c.z + E[2] * l.o.x + E[6] * l.o.y + E[10] * l.o.z, h = abs(E[2]) * l.e[0] + abs(E[6]) * l.e[1] + abs(E[10]) * l.e[2]; c.z += max(0, this.walls[0] + h - m) - max(0, m + h - this.walls[1]); return c; }
   /** Seconds between the first movement of a slab and the moment it tears off. */
@@ -80,7 +63,6 @@ export class Crumble {
     if (l.track) { const a = t - l.p.at, f = (t - this.t0) * 60, T = l.track; if (f <= 0) { const w = this.led(l, t); return { ...w, y: w.pos.y, s: 0 }; } const i = min(T.length - 1, floor(f)), A = T[i], B = T[min(T.length - 1, i + 1)], k = min(1, f - i), pos = A[0].clone().lerp(B[0], k); return { pos, rot: A[1].clone().slerp(B[1], k), y: pos.y, a, s: max(0, t - (l.p.free ?? 1e9)) }; }
     const { c, R, a } = this.slab(l.p, t), s0 = max(0, t - l.ts), s = s0 * s0 / (s0 + .18), pos = l.m.clone().sub(l.p.c).applyQuaternion(R).add(c).addScaledVector(l.d.clone().applyQuaternion(R), s * (1 + s * .6)), rot = R.clone(); if (s > 0) rot.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(l.w.x * s, l.w.y * s, l.w.z * s))); if (a > 0) this.keep(l, pos, rot); return { pos, rot, y: pos.y, a, s }; }
   hide() { this.L.forEach(l => l.g.visible = false); this.F?.forEach(f => f.m.visible = false); this.ground_(-9); for (const h of this.holes) h.old.visible = false; }
-  ground_(t) { for (const h of this.holes) { const b = t - h.tw; h.old.visible = b < 0; for (const [d, o] of h.lv) { o.visible = b >= 0; o.position.y = d * (1 - Math.exp(-b * 24)); } } }
   /** Warning signs: stones along the breaks sink by half a block before the slab goes. */
   sink(l, t) { const a = t - l.p.at; if (l.track) return l.crack ? ss(-.7, -.05, a) * l.crack : 0; return l.edge > 2.4 ? 0 : ss(-.7, -.1, a + l.rock * .25) * .3 + ss(-.25, .25, a + l.rock * .1) * .16; } // slowly and never back up: a stone that springs back looks like a hiccup
   /** Height of the road under (x, z), relative to its place at rest. */

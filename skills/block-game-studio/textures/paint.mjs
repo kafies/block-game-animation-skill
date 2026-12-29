@@ -36,6 +36,9 @@ const flower = (p, rows, key) => { for (let y = 8; y < 16; y++) p.set(7 + (y > 1
 const BLOCK = {
   grass_block_top: p => p.noise(GREY), grass_block_side: p => { p.noise(GROUND.dirt); for (let x = 0; x < 16; x++) for (let y = 0; y < 2 + p.r() * 3; y++) p.set(x, y, '#6fae4c', .85 + p.r() * .25); return p; },
   grass_block_side_overlay: p => { for (let x = 0; x < 16; x++) for (let y = 0, n = 2 + p.r() * 3; y < n; y++) p.set(x, y, '#9d9d9d', .85 + p.r() * .25); return p; },
+  tnt_side: p => { p.noise(['#c23a2c', '#b13226', '#d04a38']); for (let x = 3; x < 16; x += 4) p.rect(x, 0, 1, 16, '#8a241b'); p.rect(0, 5, 16, 6, '#ece6da'); p.art(['###.#..#.###', '.#..##.#..#.', '.#..#.##..#.', '.#..#..#..#.'], { '#': '#2b2523' }, 2, 6); return p; },
+  tnt_top: p => { p.noise(['#c23a2c', '#b13226', '#d04a38']); for (const x of [0, 5, 10, 15]) p.rect(x, 0, 1, 16, '#8a241b'), p.rect(0, x, 16, 1, '#8a241b'); p.rect(6, 6, 4, 4, '#d8cdb8'); p.rect(7, 7, 2, 2, '#3a332f'); return p; },
+  tnt_bottom: p => { p.noise(['#a22f24', '#93291f', '#b13a2c']); for (const x of [0, 5, 10, 15]) p.rect(x, 0, 1, 16, '#74201a'), p.rect(0, x, 16, 1, '#74201a'); return p; },
   grass_block_snow: p => { p.noise(GROUND.dirt); for (let x = 0; x < 16; x++) for (let y = 0, n = 3 + p.r() * 3; y < n; y++) p.set(x, y, '#f3f8fd', .95 + p.r() * .05); return p; },
   dirt_path_side: p => { p.noise(GROUND.dirt); for (let x = 0; x < 16; x++) for (let y = 0, n = 3 + p.r() * 2; y < n; y++) p.set(x, y, y ? '#98814d' : [0, 0, 0, 0], .9 + p.r() * .15); return p; },
   crimson_nylium_side: p => { p.noise(GROUND.netherrack); for (let x = 0; x < 16; x++) for (let y = 0; y < 2 + p.r() * 3; y++) p.set(x, y, '#8d2424'); return p; },
