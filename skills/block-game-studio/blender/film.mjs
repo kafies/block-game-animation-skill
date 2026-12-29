@@ -8,7 +8,7 @@ import { spawn, spawnSync } from 'node:child_process'; import crypto from 'node:
 import { findBlender } from './find.mjs';
 const stop = (m, k = 1) => { console.log(m); process.exit(k); };
 export async function blenderFilm({ ROOT, story, name, args, pct, samples, frames, fps, w, h, approved }) {
-  const asFile = args.includes('file'); args = args.filter(a => a !== 'file'); if (asFile && !args.length) args = ['all'];
+  const asFile = args.includes('file'), bones = !args.includes('nobones'); args = args.filter(a => a !== 'file' && a !== 'nobones'); if (asFile && !args.length) args = ['all'];
   const all = args.includes('all'); if (!args.length) stop('Name the shots, for example: node make.mjs blender ' + name + ' 4-6   (or "all")');
   if (all && !frames && !approved && !asFile) stop('Stop: the whole film in Blender takes hours. Use --approved only after the user has seen a test and said yes.', 2);
   if (!(pct >= 1 && pct <= 100) || !(samples >= 1)) stop('--pct goes from 1 to 100, --samples from 1 up.'); if (frames && !/^\d+(,\d+)*$/.test(frames)) stop('--frames wants numbers, for example 30,90');
@@ -19,6 +19,7 @@ export async function blenderFilm({ ROOT, story, name, args, pct, samples, frame
   const ffm = a => { if (spawnSync(ff.path, ['-y', '-loglevel', 'error', ...a], { stdio: 'inherit' }).status) stop('ffmpeg failed'); };
   console.log(`Blender ${B.version}`); node('dump', name, ...ids, '--fps', String(fps), '--w', String(w), '--h', String(h));
   if (asFile) { // everything on one timeline in one file; nothing is ray-traced here
+    if (bones) node('rig', name, ...ids.filter(s => !S.find(q => String(q.id) === s).plain), '--fps', String(fps)); else for (const s of ids) fs.rmSync(path.join(dir(s), 'rig.json'), { force: true });
     node('audio', name); const to = path.join(OUT, 'blender-file'), flats = S.filter(s => s.plain).map(s => String(s.id)), a = ['-b', '--factory-startup', '-P', path.join(ROOT, 'blender', 'onefile.py'), '--', OUT, to, '--pct', String(pct), '--samples', String(samples), ...(all ? [] : ['--shots', ids.join(',')]), ...(flats.length ? ['--plain', flats.join(',')] : []), ...(story.blender || '').split(' ').filter(Boolean)];
     const r = spawnSync(B.exe, a, { encoding: 'utf8', maxBuffer: 1e8 }), done = /^SAVED.*$/m.exec(r.stdout || ''); if (r.status || !done) stop((r.stdout + r.stderr).slice(-2500) + '\nThe Blender file was not made.'); console.log(done[0]); return;
   }

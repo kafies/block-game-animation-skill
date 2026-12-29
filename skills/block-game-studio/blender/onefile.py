@@ -98,7 +98,8 @@ CS, CC, CE, CT = group('Scenery'), group('Characters'), group('Effects'), group(
 
 # ---------------------------------------------------------------- the shots, one after the other
 class Thing: pass
-THINGS, LIMBS, SWARMS = {}, {}, {}
+exec(compile(open(os.path.join(HERE, 'rig.py'), encoding='utf-8').read(), 'rig.py', 'exec'), globals())
+THINGS, LIMBS, SWARMS, PARTS = {}, {}, {}, {}
 def sheared(M): A = M.reshape(-1, 4, 4)[:, :3, :3]; g = np.einsum('nij,nkj->nik', A, A); return max(np.abs(g[:, a, b] / np.sqrt(g[:, a, a] * g[:, b, b] + 1e-12)).max() for a, b in ((0, 1), (0, 2), (1, 2))) > 1e-3
 def collect():
     seen, items, spots = {}, [], {}
@@ -116,6 +117,18 @@ def collect():
             spots[s] = it = [o, role, d0, [fr[0]], M, col, 'still']; items.append(it); continue
         items.append([o, role, d0, list(fr), M, col, 'limb' if alive and len(fr) == 1 and N > 3 else 'warp' if o['name'] != 'land' and sheared(M) else ''])
     for o, role, d0, fr, M, col, kind in items:
+        hit = None if kind == 'still' else rig_find(o, fr, M)
+        if hit:
+            R, part, joint, loc, inhand, plate = hit; g = J['geos'][o['geo']]; mats = tuple(map(sig, o['mats'])); geohash(o['geo']); nm = R.nodes[joint]['name']; up = R.nodes[joint]['up']
+            shin = nm if nm.startswith('LowerLeg') else R.nodes[up]['name'] if plate else nm.replace('Upper', 'Lower'); knee = bool(g.get('live')) and (nm.startswith(('UpperLeg', 'LowerLeg')) or plate) and R.nodes[R.id.get(shin, 0)]['knee']
+            for state in sorted(set(inhand.tolist())):
+                own = np.where(inhand == state)[0]; own_fr = [fr[i] for i in own]; key = ('rig', R.name, part, state, mats, role, '' if knee else g['_uv'] if g.get('live') else geohash(o['geo'])); T = PARTS.get(key)
+                if T is None:
+                    T = PARTS[key] = Thing(); T.R, T.part, T.joint, T.state, T.knee, T.plate, T.live, T.mats = R, part, joint, state, knee, plate, bool(g.get('live')) and not knee, mats; T.me = geometry(o['geo'], o['mats'], role); T.me = T.me.copy() if T.knee or T.live else T.me; T.p = arr(g['pos'], 3); T.basic = d0['type'] == 'basic'; T.name = f"{R.name} {o['name'] or T.me.materials[0].name}"; T.runs, T.F, T.L, T.CF, T.C, T.P = [], [], [], [], [], []
+                T.runs += [(FIRST + a + 1, FIRST + min(b, N - 1) + 1) for a, b in runs_of(own_fr) if a < N]; T.F.append(when(own_fr)); T.L.append(loc[own]); T.CF.append(when(own_fr)); T.C.append(col[own])
+                if T.live:
+                    q = arr(g['pos'], 3); z = np.ptp(q, 0) * 16; T.P += [q * 1.004 if (d0.get('map') or {}).get('name', '').startswith(('entity/', 'skin/', 'own/')) and np.abs(z - z.round()).max() > .2 else q] * len(own)
+            continue
         F = when(fr); mats = tuple(map(sig, o['mats'])); still = kind != 'warp' and (kind == 'still' or len(fr) == 1 or np.abs(M - M[0]).max() < 1e-5)
         if kind == 'limb':
             g = J['geos'][o['geo']]; geohash(o['geo']); base = (mats, role, o['name'], g['_uv'], g['pos'][1])
@@ -147,7 +160,7 @@ def collect_swarms():
         W = np.array(UP)[:3, :3] @ M[ok][:, :3, :3].transpose(0, 2, 1); p = zup(M[ok][:, 3, :3]); s = np.linalg.norm(W, axis=1); R = W / np.maximum(s, 1e-12)[:, None]; neg = np.linalg.det(R) < 0; s[neg, 0] *= -1; R[neg, :, 0] *= -1
         c = arr(w['c'], 3)[ok] if w.get('c') else np.ones((len(p), 3)); v = zup(arr(w['v'], 3)[ok]) if not fire else np.zeros((len(p), 3)); Q.P.append((np.full(len(p), FIRST + w['f'] + 1, np.int32), p, np.array([Matrix(r.tolist()).to_quaternion()[:] for r in R], np.float32), s, c, v))
 PRE = {}
-for FIRST, s, n in SHOTS: load(s); collect(); collect_swarms(); PRE[s] = {k: J.get(k) for k in ('lights', 'cams', 'heads', 'storms', 'storm', 'rifts', 'halos', 'snows', 'rift')}; PRE[s]['spray'] = [arr(r) for r in J['spray']]; PRE[s]['flakes'] = arr(J.get('flakes'), 4); BX = J.get('storm') or {}; PRE[s]['rain'], PRE[s]['drops'] = arr(BX.get('rain'), 4), arr(BX.get('drops'), 4); PRE[s]['smoke'] = (arr(BX['smoke']['q'], 4), arr(BX['smoke']['o'], 4)) if BX.get('smoke') else (None, None); print('READ', s, len(THINGS), 'things', len(LIMBS), 'limbs', flush=True)
+for FIRST, s, n in SHOTS: load(s); rig_load(); collect(); collect_swarms(); PRE[s] = {k: J.get(k) for k in ('lights', 'cams', 'heads', 'storms', 'storm', 'rifts', 'halos', 'snows', 'rift')}; PRE[s]['spray'] = [arr(r) for r in J['spray']]; PRE[s]['flakes'] = arr(J.get('flakes'), 4); BX = J.get('storm') or {}; PRE[s]['rain'], PRE[s]['drops'] = arr(BX.get('rain'), 4), arr(BX.get('drops'), 4); PRE[s]['smoke'] = (arr(BX['smoke']['q'], 4), arr(BX['smoke']['o'], 4)) if BX.get('smoke') else (None, None); print('READ', s, len(THINGS), 'things', len(LIMBS), 'limbs', flush=True)
 
 # ---------------------------------------------------------------- bodies
 def nodes(name, sockets):
@@ -172,6 +185,16 @@ def thing(name, me, col): q = bpy.data.objects.new(name, me); col.objects.link(q
 def colours(q, F, C):
     C = np.concatenate(C); F = np.concatenate(F); q.color = C[0]
     if np.abs(C - C[0]).max() > 1e-4: tracks(q, 'color', F, C, True)
+if WHO:
+    rig_build(); KNEE = knees(); looks = {}
+    for T in PARTS.values(): looks.setdefault((T.R.name, T.part), set()).add(T.mats)
+    for T in PARTS.values():
+        R = T.R; joint = T.joint if not T.state else len(R.nd) - 1; q = thing(T.name, T.me, CC); hang(q, R, joint); F = np.concatenate(T.F); L = np.concatenate(T.L); o = np.argsort(F, kind='stable'); F, L = F[o], L[o]; place(q, F, L); q.visible_shadow = q.visible_diffuse = not T.basic
+        if T.knee: T.R, T.joint = R, joint; knee_part(q, T, KNEE)
+        elif T.live:
+            d = bpy.data.objects.new(q.name + ' track', moved(q.name + ' track', np.concatenate([T.P[i] for i in o]))); CT.objects.link(d); d.hide_render = d.hide_viewport = True; m = q.modifiers.new('Bend', 'NODES'); m.node_group = TB; m[IB['Track']] = d; m[IB['Corners']] = len(T.p); track(q, f'modifiers["Bend"]["{IB["Row"]}"]', 0, F, np.arange(len(F)))
+        colours(q, T.CF, T.C); shown_in(q, R.runs if T.plate and len(looks[(R.name, T.part)]) == 1 else T.runs)
+    print('RIG', len(WHO), 'characters', sum(len(R.nd) for R in WHO.values()), 'bones', len(PARTS), 'parts, left without bones:', len(LIMBS), flush=True)
 for (base, n), L in LIMBS.items():
     o = sorted(range(len(L.rows)), key=lambda i: (L.rows[i][0] - (.05 if L.rows[i][1] else 0))); rows = [L.rows[i] for i in o]; nv = len(rows[0][2]); mat = L.me.materials[0].name; q = thing(f'{mat} part {n}', L.me, CC); P, Q, LEFT = rigid(np.array(L.M)[o])
     d = bpy.data.objects.new(q.name + ' track', moved(q.name + ' track', np.concatenate([r[2] @ a.T for r, a in zip(rows, LEFT)]))); CT.objects.link(d); d.hide_render = d.hide_viewport = True

@@ -351,10 +351,15 @@ You get `out/<story>/blender-file/film.blend`. It has two scenes:
 
 Change a shot in *World*, render its frames, then render *Film*. If you rendered the film in Blender before, those pictures are already inside, so only the shots you changed need rendering.
 
-- **It is quick to make**: about half a minute for three shots, and a few minutes for a whole film. Nothing is ray-traced until you press render.
-- **It is small**: things that stay the same are stored once. Three shots of First Light became a 44 MB file, and a film of three minutes 264 MB. The faces, words and sound lie next to it, so keep the folder together.
+- **It is quick to make**: about a minute for three shots, and a few minutes for a whole film. Nothing is ray-traced until you press render.
+- **It is small**: things that stay the same are stored once. Three shots of First Light became a 43 MB file, and a film of nearly three minutes with 100 characters 144 MB. The faces, words and sound lie next to it, so keep the folder together.
 - **Tokens: about 1,000 to 2,000, an estimate from the text involved.** Your computer does the work; the agent only runs one command.
-- **Bending arms and legs are stored as moving shapes, not bones.** You can move, turn, hide or recolour them, but not pose them like a rig.
+- **Characters have real bones.** Click a skeleton, press Ctrl+Tab for Pose Mode, turn a bone and press I to set a key. Knees close by themselves, and a sword follows the hand that holds it.
+- **Your keys lie on top of the film.** The original movement is a locked track called *Film movement*. Delete your keys and it is back.
+- **Pull a hand or foot:** fighters have *Hand IK* and *Foot IK* bones. Set the property *IK* to 1 and move them; the arm or leg follows.
+- **Faces are pictures**, so an expression cannot be changed there. Hair, tails and small parts are in the hidden bone group *Details*.
+- **Blender does not stop a sword from going through a head.** Look at your pose from two sides.
+- **No bones wanted?** Add `nobones` to the command.
 - **Changes stay in the Blender file.** The story file does not change with it.
 - **Made with your own Minecraft textures? Then keep the file to yourself**, because the textures are inside.
 

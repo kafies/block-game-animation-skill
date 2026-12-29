@@ -41,7 +41,7 @@ if (cmd === 'setup') {
 /** Shot ids from the command line ("6,17" or "6 17"); all shots when none are given. */
 const pick = () => { const all = story.shots.map(s => String(s.id)), ids = rest.flatMap(x => x.split(',')).filter(Boolean), bad = ids.filter(x => !all.includes(x)); if (bad.length) fail('unknown shot: ' + bad.join(', ') + '\nshots: ' + all.join(' ')); return ids.length ? ids : all; };
 if (cmd === 'glitch' && name) { const o = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', name), file = /\.\w+$/.test(name) ? path.resolve(name) : [path.join(o, name + '.mp4'), path.join(o, 'clip.mp4')].find(f => fs.existsSync(f)); if (!file || !fs.existsSync(file)) { console.log('no finished video: ' + name); process.exit(1); } console.log(report(await glitch(ff.path, file, { out: /\.\w+$/.test(name) ? path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', 'glitch-' + path.parse(name).name) : o }))); process.exit(0); } // any mp4, every single picture
-if (!['sheet', 'still', 'audio', 'render', 'board', 'clips', 'clip', 'dump', 'blender', 'shakes', 'guard', 'touch', 'jumps', 'flicks', 'floats', 'feet', 'swings', 'gaps', 'check'].includes(cmd) || !/^[\w-]+$/.test(name || '')) { console.log('usage: node make.mjs doctor | setup | sheet|still|clips|touch|board|audio|clip|render|blender <story>'); process.exit(1); }
+if (!['sheet', 'still', 'audio', 'render', 'board', 'clips', 'clip', 'dump', 'rig', 'blender', 'shakes', 'guard', 'touch', 'jumps', 'flicks', 'floats', 'feet', 'swings', 'gaps', 'check'].includes(cmd) || !/^[\w-]+$/.test(name || '')) { console.log('usage: node make.mjs doctor | setup | sheet|still|clips|touch|board|audio|clip|render|blender <story>'); process.exit(1); }
 const CFG = globalThis.STUDIO = studio(); if (!CFG) { console.log('Not set up yet. Ask the user the three questions first: node make.mjs setup'); process.exit(2); } if (EYES) CFG.eyes = EYES; if (EXPR) CFG.expressions = EXPR; // on any command: only for this run
 if (!fs.existsSync(path.join(ROOT, 'stories', name + '.js'))) { console.log('No such story: stories/' + name + '.js'); process.exit(1); }
 const OUT = path.join(ROOT, 'out', name); fs.mkdirSync(OUT, { recursive: true });
@@ -80,7 +80,7 @@ if (cmd !== 'audio') {
   const brs = await Promise.all(Array.from({ length: jobs }, open));
   const page = async (br, size) => {
     const pg = await br.newPage(); pg.on('console', m => ['error', 'warn'].includes(m.type()) && console.log('page:', m.text().slice(0, 600))); pg.on('pageerror', e => console.log('page error:', e.message));
-    const small = size || (cmd === 'sheet' || cmd === 'board' ? scale : cmd === 'check' || cmd === 'swings' ? .1 : cmd === 'clips' || cmd === 'dump' || cmd === 'flicks' || cmd === 'floats' || cmd === 'feet' || cmd === 'jumps' || cmd === 'shakes' || cmd === 'guard' || cmd === 'touch' ? .1 : 1);
+    const small = size || (cmd === 'sheet' || cmd === 'board' ? scale : cmd === 'check' || cmd === 'swings' ? .1 : cmd === 'clips' || cmd === 'dump' || cmd === 'rig' || cmd === 'flicks' || cmd === 'floats' || cmd === 'feet' || cmd === 'jumps' || cmd === 'shakes' || cmd === 'guard' || cmd === 'touch' ? .1 : 1);
     await pg.goto(`http://127.0.0.1:${srv.address().port}/engine/player.html?story=${name}&w=${W * small}&h=${H * small}&fps=${FPS}`);
     await pg.waitForFunction('window.info', { timeout: 120000 }); const info = await pg.evaluate('window.info'); if (info.error) throw Error(info.error); console.log(info); return pg;
   };
@@ -108,6 +108,7 @@ if (cmd !== 'audio') {
     if (cmd === 'floats') console.log((await pg.evaluate((o, w) => window.floats(o, w), pick(), process.env.WHO || '')).join('\n'));
     if (cmd === 'flicks') console.log((await pg.evaluate((o, n) => { window.long = n; return window.flicks(o); }, pick(), +process.env.LONG || 0)).join('\n'));
     if (cmd === 'jumps') console.log((await pg.evaluate(o => window.jumps(o), rest.filter(q => !q.startsWith('--')).flatMap(q => q.split(',')))).join('\n') || 'no jumps found');
+    if (cmd === 'rig') for (const s of pick()) console.log(s, await pg.evaluate((s, f) => window.rig(s, f), s, FPS)); // joints for the Blender file
     if (cmd === 'dump') for (const s of pick()) console.log(s, await pg.evaluate((s, f, z) => window.dump(s, f, z), s, FPS, [W, H]));
     if (cmd === 'still') { if (rest.filter(q => +q >= 0).length > 1) for (const q of rest.filter(q => +q >= 0)) await pg.evaluate((t, n) => window.still(t, n), +q, `still_${q}.png`); else await pg.evaluate((t) => window.still(t, 'still.png'), +rest[0]); console.log(path.join(OUT, 'still.png')); }
     if (cmd === 'render' || cmd === 'clip') {

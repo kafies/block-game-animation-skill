@@ -37,6 +37,7 @@ try {
     await post('/save?name=' + name, await blob(c, 'image/jpeg', .9));
   };
   /** One whole shot as data for Blender. */
+  window.rig = async (id, fps) => { window.noblur = 1; const s = shots.find(s => s.id === id), i0 = Math.ceil(s.a * fps - 1e-6), i1 = Math.ceil(s.b * fps - 1e-6), times = Array.from({ length: i1 - i0 + 1 }, (_, i) => Math.min((i0 + i) / fps, s.b - 1e-3)); return (await import('/engine/rig.js')).rig(S, W, t => draw(t, false), times, (n, b) => post('/dump?shot=' + id + '&name=' + n, b)); };
   window.dump = async (id, fps, size) => { window.noblur = 1; const s = shots.find(s => s.id === id), i0 = Math.ceil(s.a * fps - 1e-6), i1 = Math.ceil(s.b * fps - 1e-6), times = Array.from({ length: i1 - i0 + 1 }, (_, i) => Math.min((i0 + i) / fps, s.b - 1e-3)); const save = (n, b) => post('/dump?shot=' + id + '&name=' + n, b);
     const wc = document.createElement('canvas'); [wc.width, wc.height] = size; const wg = wc.getContext('2d'); let words = false, seen = new Array(i1 - i0); // titles and captions, full size on an empty ground
     for (let i = 0; i < i1 - i0; i++) { draw(times[i], false); const cap = story.captions !== false && s.say; if (!S.hud && !S.title && !cap) continue; words = true; seen[i] = 1; wg.clearRect(0, 0, ...size); if (S.hud) S.hud(wg, ...size); if (S.title) drawTitle(wg, ...size, S.title); if (cap) drawCaption(wg, ...size, cap); await save(`words_${String(i + 1).padStart(4, '0')}.png`, await blob(wc, 'image/png')); }
