@@ -38,7 +38,7 @@ function setup(S) {
   const F = (n, o) => (W.f[n] = add(n, fighter(o))); F('steve', { ...HERO, scarf: undefined, weapon: HERS, wlen: HERL, cape: '#a5202a', trail: 0 }); F('hb', { hood: HOOD ? 1 : 0, skin: STEVE, eye: [70, 84, 190], lips: [90, 60, 56], weapon: HIS, wlen: HISL, cape: '#17151f', trail: 0, scale: 1.0, dim: [.74, .78, .92] });
   W.sword = add('sword', weapon(HIS, HISL)); W.dia = add('sword', weapon(HERS, HERL));
   W.ghost = [-1, 1].map(() => add('fx', new THREE.Mesh(new THREE.PlaneGeometry(.14, .11), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.2, 3.8), transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide }))));
-  W.fx = new FX(S); S.W = W; return W;
+  W.fx = new FX(S); return W;
 }
 // ---------- dressing ----------
 /** o: { strikes: [[shot second, x, y, z, size, shape, power]], fall: move time of the collapse or undefined, env, water, rain } */

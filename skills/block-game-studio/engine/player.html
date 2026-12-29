@@ -7,7 +7,7 @@ try {
   const { Stage, env } = await import('/engine/stage.js'), { drawCaption, drawTitle, findClips } = await import('/engine/core.js');
   const story = (await import(`/stories/${q.get('story')}.js`)).default;
   await (await import('/engine/core.js')).loadMC(story.textures);
-  const S = new Stage(w, h), W = story.setup(S);
+  const S = new Stage(w, h), W = story.setup(S); S.W = W; /* the Blender export finds dust and splashes here */
   window.dbg = { story, S, W };
   let a = 0; const shots = story.shots.map(s => ({ ...s, a, b: a += s.d }));
   const out = document.createElement('canvas'); out.width = w; out.height = h; const og = out.getContext('2d');

@@ -21,7 +21,7 @@ const { abs, sin, min } = Math, land = () => new Voxels().box(-34, -6, -34, 34, 
 function setup(S) {
   const W = { f: {} }; W.spray = new Spray(S, 24000); W.fx = new FX(S); W.crp = creeper(); S.add(W.crp.g); W.tnt = S.add(new Voxels().set(0, 0, 0, 'tnt').mesh());
   const mk = o => () => { const g = land(), ruin = new Ruin(S, { house: cottage(), ground: 1, land: g, spray: W.spray, ...o }); return { ruin, land: S.add(g.mesh()) }; };
-  W.sets = { tnt: mk({ fires: 4, blasts: [{ p: [1.5, 1.5, 1.5], t: AT, power: 4 }] }), creeper: mk({ blasts: [{ p: [3.4, 1.8, 5.2], t: AT, power: 3 }] }), falls: mk({ cuts: [{ t: AT, box: [-4, 1, 2, 4, 3, 3] }] }), tower: mk({ house: tower(), blasts: [{ p: [3.5, 1.5, 6], t: AT, power: 5 }, { p: [-2.5, 1.5, 6], t: AT + .35, power: 5 }] }) }; S.W = W; return W; // every fall is worked out when its shot is drawn for the first time
+  W.sets = { tnt: mk({ fires: 4, blasts: [{ p: [1.5, 1.5, 1.5], t: AT, power: 4 }] }), creeper: mk({ blasts: [{ p: [3.4, 1.8, 5.2], t: AT, power: 3 }] }), falls: mk({ cuts: [{ t: AT, box: [-4, 1, 2, 4, 3, 3] }] }), tower: mk({ house: tower(), blasts: [{ p: [3.5, 1.5, 6], t: AT, power: 5 }, { p: [-2.5, 1.5, 6], t: AT + .35, power: 5 }] }) }; return W; // every fall is worked out when its shot is drawn for the first time
 }
 const shot = (id, note, sfx, light, cam, act) => ({ id, d: id === 'tower' ? 8 : 5, note, sfx, run: (t, d, W, S) => {
   if (typeof W.sets[id] === 'function') W.sets[id] = W.sets[id](); const Q = W.sets[id]; for (const q of Object.values(W.sets)) if (q.land) { q.land.visible = q === Q; if (q !== Q) q.ruin.hide(); } S.e = env(light); S.waterOn = false; S.focus = V(0, 3, 0); S.ext = 20; W.tnt.visible = false;

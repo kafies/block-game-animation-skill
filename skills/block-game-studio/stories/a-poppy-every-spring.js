@@ -63,7 +63,7 @@ function setup(S) {
   const st = new THREE.Group(); st.add(at(wood(15, 3, 8, 'cobble'), 0, 1.5, 0), at(wood(11, 14, 4, 'stone'), 0, 10, 0), at(wood(7, 2, 4, 'stone'), 0, 18, 0)); const em = item('block/poppy', .5); em.g.position.set(0, 11 * PX, -.12); em.g.scale.z = 1.2; st.add(em.g); W.stone = add('stone', st);
   const flake = (n, c, s) => new Swarm(n, new THREE.MeshStandardMaterial({ color: c, roughness: 1, emissive: c, emissiveIntensity: .18 }), s); W.petal = add('petals', flake(170, '#f5b3cf', [.085, .085, .012])); W.leaf = add('leaves', flake(150, '#d8702a', [.11, .11, .012])); W.snow = add('snow', flake(900, '#ffffff', [.05, .05, .05]));
   for (const n of ['golem', 'kid', 'teen', 'adult', 'mid', 'old', 'baby', 'gran']) W[n].g.userData.grounded = 1;
-  S.W = W; return W;
+  return W;
 }
 
 // ---------- dressing and helpers ----------

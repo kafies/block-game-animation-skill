@@ -110,6 +110,9 @@ Ask for TNT or a creeper next to a building. Blocks fly, the ground gets a crate
 
 Full mode only. People and mobs are not thrown by the blast yet, and small splinters are only for show. A big building takes some seconds to work out before the first picture. The clip comes from a small example you can change: [house-falls.js](skills/block-game-studio/stories/house-falls.js).
 
+> [!WARNING]
+> **Explosions on a computer with 8 GB of memory are untested.** Close other programs, start with a small house and use `--jobs 1`. 16 GB should be enough: our example took 1.3 GB for a clip and 2.5 GB for the checks. Finishing in Blender needs much more, about 7 GB for our largest film, so leave it out on 8 GB.
+
 ### Bridges that collapse with real weight
 
 <a href="docs/media/bridge-falls.mp4"><img src="docs/media/bridge-falls.gif" alt="A burning stone bridge breaks over the sea and sinks, then another crashes onto a meadow, digs holes and stays lying in a heap" width="480"></a>
@@ -274,6 +277,8 @@ You stay the director. The agent stops and waits for you.
 <a id="no-preview-clips"></a>
 **No preview clips.** In full mode the agent shows a short clip between the storyboard and the render. To skip it, say "no clips" or run `node make.mjs preview off`. It then goes straight from the storyboard to the render, which is quicker and saves tokens, but you see the movement for the first time in the finished film. `preview on` brings the clips back. Lite mode has no preview clip.
 
+**No camera jolts, no sound.** Hits and explosions jolt the camera for a moment. Say "no camera shake" or run `node make.mjs shake off`, and the camera only drifts slowly. Say "no sound" or run `node make.mjs sound off`, and films are made without a sound track. Both work in full mode, lite mode and Blender, and stay as you set them.
+
 Under the hood:
 
 ```
@@ -303,6 +308,8 @@ You never have to type these: your agent runs them for you. By hand, run them in
 | `node make.mjs board first-light` | draws the storyboard: one numbered picture for each shot |
 | `node make.mjs clip first-light 4-6` | makes a short video of shots 4 to 6, with sound |
 | `node make.mjs preview off` | skips the short clip before the render (`on` brings it back) |
+| `node make.mjs shake off` | no camera jolts at hits and explosions (`on` brings them back) |
+| `node make.mjs sound off` | films without sound (`on` brings it back) |
 | `node make.mjs clips first-light` | looks for things stuck inside each other and sword hits that miss |
 | `node make.mjs guard first-light` | looks for a camera in the ground, hidden characters and walking on the spot |
 | `node make.mjs swings first-light` | looks for swords that move too wildly for their weight |
@@ -352,6 +359,7 @@ Every clip on this page uses the normal renderer, and you never need Blender. If
 ```
 node make.mjs blender first-light 2 --frames 90    # one test picture
 node make.mjs blender first-light 2-3              # two shots, with sound
+node make.mjs blender first-light all --frames ends   # three pictures of every shot, to look at before a long render
 ```
 
 **How it works**

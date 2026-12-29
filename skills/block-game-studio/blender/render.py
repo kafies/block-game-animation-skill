@@ -324,8 +324,17 @@ for x, y in ((r.outputs[0], hs.inputs['Image']), (hs.outputs[0], gl.inputs[0]), 
 print('SCENE', len(bpy.data.objects), 'objects', count, 'triangles', N, 'frames', 'lens %.1f mm' % (18 / math.tan(math.radians(J['cams'][0]['fov'] / 2))), flush=True)
 if '--save' in A: S.frame_set(1); frame(0); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(DIR, 'scene.blend')); sys.exit()
 OUT = os.path.abspath(opt('out', os.path.join(DIR, 'jpg'))); os.makedirs(OUT, exist_ok=True); sel = opt('frames', f'1-{N}'); FR = [int(x) for x in sel.split(',')] if ',' in sel or '-' not in sel else list(range(int(sel.split('-')[0]), min(N, int(sel.split('-')[1])) + 1))
+def inside():
+    # a lens inside a block: the normal renderer looks through its walls from within, Cycles would show nothing but black. So the picture starts just behind that wall
+    cd.clip_start = .03; dg = bpy.context.evaluated_depsgraph_get(); m = cam.evaluated_get(dg).matrix_world; o = m.translation; r = m.to_3x3(); h = math.tan(cd.angle_y / 2); w = h * S.render.resolution_x / S.render.resolution_y; far = 0.
+    for x in (-1, 0, 1):
+        for y in (-1, 0, 1):
+            d = Vector((x * w, y * h, -1.)); hit, at, n, _i, _o, _m = S.ray_cast(dg, o, (r @ d).normalized(), distance=2.5)
+            if not hit or n.dot(at - o) <= 0: return
+            far = max(far, (r.inverted() @ (at - o)).z * -1)
+    cd.clip_start = far + .01
 for f in FR:
     p = os.path.join(OUT, f'{f:04d}.jpg')
     if os.path.exists(p) and '--again' not in A: continue
-    t0 = time.time(); S.frame_set(f); tmp = frame(f - 1); t1 = time.time(); S.render.filepath = p; bpy.ops.render.render(write_still=True); print('FRAME', f, 'build %.1fs total %.1fs' % (t1 - t0, time.time() - t0), flush=True)
+    t0 = time.time(); S.frame_set(f); tmp = frame(f - 1); inside(); t1 = time.time(); S.render.filepath = p; bpy.ops.render.render(write_still=True); print('FRAME', f, 'build %.1fs total %.1fs' % (t1 - t0, time.time() - t0), flush=True)
     for q in tmp: me = q.data; bpy.data.objects.remove(q); bpy.data.meshes.remove(me)

@@ -144,6 +144,7 @@ export class Stage {
   render(cam) {
     const e = this.e, S = this.skyU, U = this.seaU, t = this.t, c = this.cam;
     c.position.set(...cam.p); c.fov = cam.fov || 46; c.updateProjectionMatrix(); c.up.set(Math.sin(cam.roll || 0), Math.cos(cam.roll || 0), 0); c.lookAt(...cam.l); if (cam.dutch) c.rotateZ(cam.dutch * Math.PI / 180);
+    if (globalThis.STUDIO?.shake === 'off') this.shake = this.kick = 0; // the user's switch: no jolts, only the slow drift
     const n = f => Math.sin(t * f) * .6 + Math.sin(t * f * 1.73 + 1) * .4; // hand-held drift plus impact shake
     c.rotateX(n(.9) * .0022 + n(47) * this.shake * .013 - (this.kick || 0) * .008); c.rotateY(n(.7) * .0028 + n(53) * this.shake * .013);
     c.updateMatrixWorld(); if (this.zoomAt) { const q = this.zoomAt.clone().project(c); this.grade.uniforms.zc.value.set(clamp(q.x * .5 + .5, .1, .9), clamp(q.y * .5 + .5, .15, .85)); } this.late?.(c); // things that must follow the lens, such as snow

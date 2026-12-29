@@ -1,6 +1,6 @@
 {
   "name": "block-game-studio",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "description": "Wordless voxel story trailers rendered from code",

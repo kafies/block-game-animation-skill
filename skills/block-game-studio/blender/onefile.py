@@ -364,7 +364,7 @@ for a, s, n in SHOTS:
         if os.path.exists(p): shutil.copyfile(p, os.path.join(TO, 'render', f'{a + i:05d}.jpg')); have += 1  # real copies: they may be drawn over by hand
 wav = os.path.join(STORY, 'audio.wav'); FILM = bpy.data.scenes.new('Film'); FILM.render.resolution_x, FILM.render.resolution_y = J.get('size', (1080, 1920)); FILM.render.fps = FPS; FILM.frame_start, FILM.frame_end = START, STOP if only else END; FILM.view_settings.view_transform = 'Standard'
 def strips(sc): e = sc.sequence_editor_create(); return e.strips if hasattr(e, 'strips') else e.sequences
-if os.path.exists(wav): link(wav, 'sound.wav'); [strips(x).new_sound('sound', os.path.join(TO, 'sound.wav'), 5, 1) for x in (S, FILM)]
+if os.path.exists(wav) and '--nosound' not in REST: link(wav, 'sound.wav'); [strips(x).new_sound('sound', os.path.join(TO, 'sound.wav'), 5, 1) for x in (S, FILM)]
 def pictures(name, folder, names, ch, start, blend='REPLACE'):
     e = strips(FILM).new_image(name, os.path.join(TO, folder, names[0]), ch, start); [e.elements.append(x) for x in names[1:]]; e.blend_type = blend; return e
 px = bpy.data.images.load(os.path.join(TO, 'render', f'{START:05d}.jpg')) if have and os.path.exists(os.path.join(TO, 'render', f'{START:05d}.jpg')) else None; wide = px.size[0] if px else round(FILM.render.resolution_x * PCT / 100)
