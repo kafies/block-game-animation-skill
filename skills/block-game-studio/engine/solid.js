@@ -41,7 +41,7 @@ export class Solid {
   }
   /** Everything that overlaps at step i, as corrections: [who, channel, vector]. Channels: turn of the blade, shift of the sword hand, shift of the other hand, shift of the body. */
   look(L, i, Y) {
-    const list = [], at = {}, hit = {}; for (const q of L) { const P = this.P[q.k][i]; q.s.push = P; q.s.p = q.p0; shiftBody(q.s, P[3], q.p0, q.l0, q.r0); q.f.lift = q.f.locks.map(() => 0); q.f.apply(q.s, q.fix); q.f.g.updateMatrixWorld(true); at[q.k] = { h: q.f.hand('R'), inv: q.f.torso.getWorldQuaternion(new Q()).invert(), sc: q.f.scale }; this.Z[q.k][i] = at[q.k].inv; this.E[q.k][i] = q.f.wp.children.length && !q.f.stowed ? q.f.blade().map(v => v.clone()) : null; }
+    const list = [], at = {}, hit = {}; for (const q of L) { const P = this.P[q.k][i]; q.s.push = P; q.s.p = q.p0; shiftBody(q.s, P[3], q.p0, q.l0, q.r0); q.f.apply(q.s, q.fix); q.f.g.updateMatrixWorld(true); at[q.k] = { h: q.f.hand('R'), inv: q.f.torso.getWorldQuaternion(new Q()).invert(), sc: q.f.scale }; this.Z[q.k][i] = at[q.k].inv; this.E[q.k][i] = q.f.wp.children.length && !q.f.stowed ? q.f.blade().map(v => v.clone()) : null; }
     const I = new THREE.Matrix4(), X = V(), B = L.filter(q => q.f.wp.children.length), add = (q, p, m) => { for (const [c, v] of lever(at[q.k], p, m)) list.push([q.k, c, v]); };
     for (const q of B) { const C = cells(q.f, q.f.cellv ||= []), hr = at[q.k].h, hl = q.f.hand('L');
       let worst = 0, act = null; for (const o of L) { const own = o === q, back = own ? q.f.blade()[0].lerp(hr, .5).sub(q.f.chest()).normalize() : q.f.chest().sub(o.f.chest()).normalize();

@@ -65,7 +65,7 @@ The last line makes the 23 second starter film in `out/first-light/clip.mp4`. Fo
 
 | What | Size |
 |---|---|
-| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 85 MB) |
+| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 100 MB) |
 | After `npm install` | about 145 MB more |
 | A finished film, 1080x1920 at 60 fps | about 30 to 60 MB a minute |
 | Blender finish (experimental) | **200 to 350 MB for every shot**, plus about 0.7 GB of pictures for every minute of film |
@@ -96,6 +96,18 @@ Click a film to open its clip. The clips are silent; films you render have sound
 | Easiest one to start from | Rain, fire, collapse | Seasons, wide valleys | House, props, quick cuts |
 
 All four are made in full mode and are in this repository as plain story files, ready to change. [Three lite films](#lite-mode) are further down.
+
+### New: bridges that collapse with real weight
+
+<a href="docs/media/bridge-falls.mp4"><img src="docs/media/bridge-falls.gif" alt="A burning stone bridge breaks over the sea and sinks, then another crashes onto a meadow, digs holes and stays lying in a heap" width="480"></a>
+
+Ask for a bridge collapse and say where it breaks. The road cracks, bends down, tears off in heavy slabs and falls.
+
+- **Over water** the stones throw up high splashes and sink.
+- **Over land** every stone is solid and has weight. The stones hit each other, slide, pile up and stay there. They hardly bounce: they dig holes in the ground and throw up earth.
+- Fires on the bridge fall with it, and dust and embers trail behind.
+
+A small physics engine works out the fall once, before the first picture is drawn, so the film comes out the same every time. The clip is a small example you can change: [bridge-falls.js](skills/block-game-studio/stories/bridge-falls.js). Full mode only, and only for bridges so far: houses and explosions do not break apart like this yet.
 
 ## Four questions, then action
 
@@ -260,6 +272,7 @@ story file ──► three.js scene ──► headless Chrome ──► ffmpeg �
 
 - **Characters that act**: jointed bodies, planted feet, faces that blink, glance and change.
 - **Fights with weight**: blades that meet, bodies that react, hits that can land on the beat of the music.
+- **Things that break**: bridges that tear into heavy slabs, splash into water, or crash onto land and leave holes.
 - **Big landscapes**: two kilometres of hills, forests and rivers, with no visible edge.
 - **Weather and light**: rain, fire, lightning, dusk, seasons, depth of field.
 - **Checks before you look**: the engine reports clipping, sliding feet, walking on the spot, trembling, hidden characters and blows that miss. A finished video is compared picture by picture for flicker and jumps.
@@ -369,6 +382,7 @@ Change a shot in *World*, render its frames, then render *Film*. If you rendered
 
 - Works with **Blender 4.2 to 4.5 LTS**. Blender 5 is not supported yet.
 - **It is much slower**: about 8 seconds a frame on a laptop with an RTX 4060, so roughly 8 minutes for one second of film at 60 fps and 3 hours for the whole starter film. Pick your best shots, or let it run overnight; it carries on where it stopped.
+- **Not drawn in Blender**: water splashes, glowing rings, the moon and light shafts.
 - **It fills your disk**: 200 to 350 MB a shot. See [disk space](#disk-space), and delete `out/<story>/cycles/` when you are done.
 - Tested on Windows with an NVIDIA card, and without a graphics card (on the processor, which is slower). AMD, Intel and Apple cards should be found too, but are untested.
 

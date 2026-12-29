@@ -211,7 +211,7 @@ if wy is not None:
     m = bpy.data.materials.new('sea'); g = G(m); pos = g.v('MULTIPLY', g.n('ShaderNodeNewGeometry').outputs['Position'], (1, 1, 0)); T = live(g, 'T').outputs['Fac']; h = None
     for sc, k, sp in ((.35, 1., .25), (1.1, .5, .5), (3.6, .2, 1.)): q = g.n('ShaderNodeTexNoise', {'Vector': pos, 'W': g.m('MULTIPLY', T, sp), 'Scale': sc, 'Detail': 3.}, noise_dimensions='4D').outputs[0]; q = g.m('MULTIPLY', g.m('ABSOLUTE', g.m('SUBTRACT', q, .5)), -k); h = q if h is None else g.m('ADD', h, q)
     bump = g.n('ShaderNodeBump', {'Strength': .8, 'Distance': .5, 'Height': h}).outputs[0]; deep = J['lights'][0]['deep']; finish(g, g.n('ShaderNodeBsdfPrincipled', {'Base Color': (*deep, 1), 'Roughness': .12, 'IOR': 1.33, 'Normal': bump}).outputs[0])
-    R = 700.; SEA = q = bpy.data.objects.new('sea', mesh('sea', np.array([[-R, -R, wy], [R, -R, wy], [R, R, wy], [-R, R, wy]], np.float32), np.array([0, 1, 2, 0, 2, 3], np.uint32), None, None, [m])); COL.objects.link(q)
+    R = 700.; q = bpy.data.objects.new('sea', mesh('sea', np.array([[-R, -R, wy], [R, -R, wy], [R, R, wy], [-R, R, wy]], np.float32), np.array([0, 1, 2, 0, 2, 3], np.uint32), None, None, [m])); COL.objects.link(q)
 
 # ---------------------------------------------------------------- light
 ST = J['storms']; FOC = np.array([l['foc'] for l in J['lights']]); mid = FOC.mean(0)

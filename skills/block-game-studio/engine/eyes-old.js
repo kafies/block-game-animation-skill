@@ -1,5 +1,5 @@
 // A simpler face: chunky brows, lids of skin, deep blue eyes with two shine spots, a blocky mouth. Used by the default boy skin unless `male: 1` is set, and by Herobrine.
-import { THREE, PX, V, clamp, lerp, ss, part } from './core.js';
+import { THREE, PX, clamp, lerp, ss, part } from './core.js';
 const H = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 //             lid: upper lid down, low: lower lid up, sl: outer corner down, by/br: brow height and tilt (inner end up), ir: iris size
 // mouth: mw width, mh height, mc corners up (+) or down (-)

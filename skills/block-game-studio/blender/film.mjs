@@ -15,7 +15,7 @@ export async function blenderFilm({ ROOT, story, name, args, pct, samples, frame
   const B = findBlender(); if (!B) stop('Blender was not found. Install Blender 4.5 LTS or set BLENDER to its program. The normal renderer works without it.'); if (!B.ok) stop(`Found Blender ${B.version}, but this needs 4.2 to 4.5 LTS (set BLENDER to one). The normal renderer works without it.`);
   const S = story.shots, nums = all ? S.map((_, i) => i + 1) : [...new Set(args.flatMap(r => r.split(',')).filter(Boolean).flatMap(r => { const [a, b = a] = r.split('-').map(Number); if (!(a >= 1 && b >= a && b <= S.length)) stop('bad shot range: ' + r); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }))];
   const OUT = path.join(ROOT, 'out', name), dir = s => path.join(OUT, 'cycles', s), info = s => JSON.parse(fs.readFileSync(path.join(dir(s), 'scene.json'), 'utf8')), ids = nums.map(n => String(S[n - 1].id));
-  const node = (...a) => { const r = spawnSync(process.execPath, [path.join(ROOT, 'make.mjs'), ...a], { stdio: 'inherit' }); if (r.status) stop('stopped at: ' + a.slice(0, 2).join(' ')); };
+  const node = (...a) => { const r = spawnSync(process.execPath, [path.join(ROOT, 'make.mjs'), ...a, '--eyes', globalThis.STUDIO.eyes || 'custom', '--expressions', globalThis.STUDIO.expressions || 'custom'], { stdio: 'inherit' }); if (r.status) stop('stopped at: ' + a.slice(0, 2).join(' ')); };
   const ffm = a => { if (spawnSync(ff.path, ['-y', '-loglevel', 'error', ...a], { stdio: 'inherit' }).status) stop('ffmpeg failed'); };
   console.log(`Blender ${B.version}`); node('dump', name, ...ids, '--fps', String(fps), '--w', String(w), '--h', String(h));
   if (asFile) { // everything on one timeline in one file; nothing is ray-traced here

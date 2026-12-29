@@ -237,7 +237,7 @@ J['rifts'] = next((p['rifts'] for p in PRE.values() if any(p['rifts'] or [])), [
 exec(part('# ---------------------------------------------------------------- things that live', '# ---------------------------------------------------------------- grade'), globals()); exec(part('# ---------------------------------------------------------------- grade', "print('SCENE'"), globals())
 DUST = {}; NOW = 0
 def quads(name, C4, mat, att={}, uv=True, vel=None): DUST.setdefault(name, (mat, []))[1].append((NOW, C4, att)); return types.SimpleNamespace()
-SKY, HP = globals().get('RP'), globals().get('HP'); RP = FQ = RQ = DQ = None; at = lambda l, i: l[i] if i < len(l) else None; SW = {}; FACES.clear(); arr_ = arr
+SKY, HP = globals().get('RP'), globals().get('HP'); RP = RQ = DQ = None; at = lambda l, i: l[i] if i < len(l) else None; SW = {}; FACES.clear(); arr_ = arr
 class Box:
     """Numbers that are read already."""
     def __init__(b, a): b.a = a

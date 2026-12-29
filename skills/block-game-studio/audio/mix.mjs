@@ -33,7 +33,7 @@ const OLD_SONGS = { minecraft: 'calm1', clark: 'calm2', sweden: 'calm3', subwoof
 /** Song or disc from the installed game, such as 'records/pigstep' or 'music/game/sweden'. */
 export const songFile = n => { const S = openSounds(), at = k => S.file(`minecraft/sounds/${k}.ogg`), p = at(n) || (OLD_SONGS[n.slice(11)] && at('music/game/' + OLD_SONGS[n.slice(11)])); if (!p || !fs.existsSync(p)) throw Error('song not in this Minecraft install: ' + n); return p; };
 export const decodeRaw = (f, sr, ch, from = 0, len = 0) => new Promise((ok, no) => { const p = spawn(ff.path, ['-loglevel', 'error', '-ss', from, '-i', f.replaceAll('\\', '/'), ...(len ? ['-t', len] : []), '-f', 'f32le', '-ac', ch, '-ar', sr, '-']), b = []; p.stdout.on('data', d => b.push(d)); p.on('error', no); p.on('close', c => { if (c) return no(Error('cannot decode ' + f)); const d = Buffer.concat(b); ok(new Float32Array(d.buffer.slice(d.byteOffset, d.byteOffset + (d.length >> 2 << 2)))); }); });
-const decode = f => new Promise((ok, no) => { const p = spawn(ff.path, ['-loglevel', 'error', '-i', f.replaceAll('\\', '/'), '-f', 'f32le', '-ac', '1', '-ar', SR, '-']), b = []; p.stdout.on('data', d => b.push(d)); p.on('error', no); p.on('close', c => { if (c) return no(Error('cannot decode ' + f)); const d = Buffer.concat(b); ok(new Float32Array(d.buffer.slice(d.byteOffset, d.byteOffset + (d.length >> 2 << 2)))); }); });
+const decode = f => decodeRaw(f, SR, 1);
 
 export const hasSounds = () => { try { openSounds(); return true; } catch { return false; } };
 /** Older names and the closest older sound, for the sounds the engine uses by name. */
@@ -92,7 +92,7 @@ export async function mixdown(story, out) {
   for (const [o, sp] of [[L, 0], [R, 41]]) { // small room
     const w = new Float32Array(N); for (const n of [1187, 1531, 1753, 2051]) { const b = new Float32Array(n + sp); let j = 0, z = 0; for (let i = 0; i < N; i++) { const y = b[j]; z = y * .65 + z * .35; b[j] = send[i] + z * .78; w[i] += y * .25; if (++j === b.length) j = 0; } }
     for (let i = 0; i < N; i++) o[i] += w[i]; }
-  let pk = 0, sq = 0; for (let i = 0; i < N; i++) { const t = i / SR, f = Math.min(1, t * 8, (a - t) * 1.2); L[i] = Math.tanh(L[i]) * f; R[i] = Math.tanh(R[i]) * f; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); }
+  let pk = 1e-6, sq = 1e-9; for (let i = 0; i < N; i++) { const t = i / SR, f = Math.min(1, t * 8, (a - t) * 1.2); L[i] = Math.tanh(L[i]) * f; R[i] = Math.tanh(R[i]) * f; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); }
   const g = .72 / pk, b = Buffer.alloc(44 + N * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + N * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(N * 4, 40);
   for (let i = 0; i < N; i++) { sq += (L[i] * g) ** 2; b.writeInt16LE(L[i] * g * 32767 | 0, 44 + i * 4); b.writeInt16LE(R[i] * g * 32767 | 0, 46 + i * 4); }
   fs.writeFileSync(out, b); return `${a.toFixed(1)}s, ${need.length} ${S.label} sounds, ${songs.length} songs, rms ${(10 * Math.log10(sq / N)).toFixed(1)} dBFS`;

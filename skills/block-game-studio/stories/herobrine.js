@@ -1,5 +1,5 @@
 // THE LAST BRIDGE - wordless. A hero holds a burning bridge against Herobrine in a thunderstorm. Song: Tears.
-import { THREE, V, PX, clamp, lerp, ss, rng, Voxels, blockMat, tex, glow } from '../engine/core.js';
+import { THREE, V, clamp, lerp, ss, rng, Voxels, blockMat } from '../engine/core.js';
 import { env, ENV } from '../engine/stage.js';
 import { Land, fbm, ridge, noise } from '../engine/world.js';
 import { fighter, weapon, FX, Bout, M, MOVE, REST, gait, run, flight } from '../engine/fight.js';
@@ -46,9 +46,8 @@ function stage(W, S, t, o = {}) {
   S.e = env(o.env || 'tempest', o.env2, o.mix ?? 0); S.focus = V(...(o.at || S.zero?.toArray() || [0, NY, 0])); S.ext = o.ext || 17; S.bloom.threshold = 1.15; S.bloom.strength = .5; S.waterOn = !!o.water; W.fx.begin(); W.fx.rings.forEach(r => r.visible = false); W.spray?.begin(); S.late = () => { W.fx.end(S.cam); W.spray?.end(S.cam); };
   W.land.show('autumn'); W.land.tufts?.forEach(q => q.visible = !o.near); W.pier.visible = W.village.visible = W.win.visible = W.ruin.visible = true; W.fix.forEach(m => m.visible = true); const f = o.fall; let edge = null;
   for (const m of W.br) { const a = f === undefined ? -1 : f - slabFall(m.userData.z), q = max(0, a), r = rng(m.userData.z * 3 + 900), s = r() - .5; m.visible = a < 2.6; m.position.set(-.5 + s * q, NY - 8 * q * q, m.userData.z); m.rotation.set(s * q * .9, 0, (r() - .5) * q * 1.1); if (a > 0) edge = edge === null ? m.userData.z : min(edge, m.userData.z); if (a > 0 && a < .9 && f !== undefined) W.fx.debris(V(0, NY - .4, m.userData.z + 1), a, { seed: m.userData.z + 50, tex: 'brick', n: 14, sp: 2.4, up: 2.5, size: .28, floor: -20, spread: 4.5, life: 1.4 }); }
-  const K = o.crumble; let hole; if (W.crumble) { if (K === undefined) W.crumble.hide(); else { for (const m of W.br) m.visible = false; hole = W.crumble.frame(K, W.fx, o); } }
-  W.midF.visible = K === undefined && (f === undefined || f < 1.6); W.storm.list = W.midF.visible ? W.both : W.all;
-  W.storm.frame(t, o.strikes || [], { gap: hole || (edge === null ? undefined : [edge, GAP[1]]), rain: (o.rain ?? 1) * .45, soft: .75, wet: (o.wet ?? 1) * .1, pool: o.pool, tint: '#ffc294', fire: o.fire, smoke: o.smoke, lights: o.lights, glow: o.glow, before: o.before, after: o.after });
+  W.midF.visible = f === undefined || f < 1.6; W.storm.list = W.midF.visible ? W.both : W.all;
+  W.storm.frame(t, o.strikes || [], { gap: edge === null ? undefined : [edge, GAP[1]], rain: (o.rain ?? 1) * .45, soft: .75, wet: (o.wet ?? 1) * .1, pool: o.pool, tint: '#ffc294', fire: o.fire, smoke: o.smoke, lights: o.lights, glow: o.glow, before: o.before, after: o.after });
   W.f.hb.eyes.haunt(o.haunt ?? 1); W.f.steve.eyes.haunt(0); W.f.hb.charge(o.hc || 0, '#b9a8ff', 3); W.f.steve.charge(o.sc || 0, '#a8e4ff', .8);
   const at = S.zero || S.focus, T = S.t; for (let i = 0; i < 60; i++) { const r = rng(i * 7 + 3), x = (r() - .5) * 15 + at.x * .5, z = at.z + (r() - .5) * 22, y = NY + ((r() * 9 + T * (.9 + r() * 1.5)) % 9); W.fx.spark.L.push([V(x + sin(T + i) * .4 + (y - NY) * .25, y, z), V(sin(i) + .4, 1, cos(i)).normalize(), [.8, .8, .05], '#ff8a3a', 1.7 * (1 - (y - NY) / 9)]); }
 }

@@ -43,7 +43,6 @@ try {
     for (let i = 0; i < i1 - i0; i++) { draw(times[i], false); const cap = story.captions !== false && s.say; if (!S.hud && !S.title && !cap) continue; words = true; seen[i] = 1; wg.clearRect(0, 0, ...size); if (S.hud) S.hud(wg, ...size); if (S.title) drawTitle(wg, ...size, S.title); if (cap) drawCaption(wg, ...size, cap); await save(`words_${String(i + 1).padStart(4, '0')}.png`, await blob(wc, 'image/png')); }
     if (words) { wg.clearRect(0, 0, ...size); const none = await blob(wc, 'image/png'); for (let i = 0; i < i1 - i0; i++) if (!seen[i]) await save(`words_${String(i + 1).padStart(4, '0')}.png`, none); }
     return { first: i0, ...await (await import('/engine/dump.js')).dump(S, t => draw(t, false), times, save, { fps, size, first: i0, words }) }; };
-  window.gaps = () => Object.entries(story.bouts || {}).map(([k, b]) => { b.spots(W); return k + ' ' + b.hits.map(h => h.k + '@' + h.t.toFixed(2) + ':' + (h.gap ?? -1).toFixed(2) + (h.aim ? '/' + Math.hypot(...h.aim.p).toFixed(2) : '')).join(' '); });
   /** Weapon pixels inside a head, the owner's own included: [name] -> depth in blocks. */
   const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const bladeInHead = () => { const res = {}, F = Object.entries(W.f || {}).filter(([, f]) => f.wp && f.g), M4 = S.scene.matrixWorld.clone(), heads = []; S.scene.updateMatrixWorld(true);

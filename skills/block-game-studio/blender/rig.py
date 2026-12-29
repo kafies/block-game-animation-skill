@@ -35,7 +35,7 @@ def rig_find(o, fr, M):
     """Which body part this is: the one that stands exactly there in every picture. -> character, part, joint, its place on the joint, in the hand or not"""
     if not NOWRIG or fr[0] not in NOWRIG: return None
     if np.abs(M[0].reshape(4, 4) - np.eye(4)).max() < 1e-6: return None  # scenery made in place
-    for ci, (R, c, m, _, _) in enumerate(NOWRIG[fr[0]]):
+    for R, c, m, _, _ in NOWRIG[fr[0]]:
         e = np.abs(m[:, :3] - M[0].reshape(4, 4).T[None, :3]).max((1, 2)) if len(m) else np.array([9.])
         for k in np.where(e < 2e-4)[0]:
             L = []

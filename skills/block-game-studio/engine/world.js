@@ -1,5 +1,5 @@
 // A real landscape: a height field about 2 km wide, meshed in rings of growing block size, that fades into haze before it ends.
-import { THREE, PX, clamp, lerp, ss, rng, tex, tintTex, blockMat, plantGeo, plantMat, Voxels } from './core.js';
+import { THREE, lerp, rng, tex, tintTex, blockMat, plantGeo, plantMat, Voxels } from './core.js';
 const hash = (x, z) => { let h = Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 export const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 export const fbm = (x, z, o = 4) => { let a = .5, s = 0, n = 0; for (let i = 0; i < o; i++) { s += a * noise(x + i * 17.3, z - i * 9.1); n += a; a *= .5; x *= 2.03; z *= 2.03; } return s / n; };

@@ -4,7 +4,7 @@ import { V, lerp, ss } from '../engine/core.js';
 import { env, ENV } from '../engine/stage.js';
 import { Land, fbm, ridge, noise } from '../engine/world.js';
 import { fighter, M, FX, Bout, run } from '../engine/fight.js';
-import { C, cuts, round as over, close } from '../engine/cine.js';
+import { C, cuts, round as over } from '../engine/cine.js';
 import { CAST } from './cast.js';
 const { sin, abs, hypot, max, round, PI } = Math, G = 16; // G: height of the hilltop
 

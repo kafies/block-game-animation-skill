@@ -1,6 +1,6 @@
 // A POPPY EVERY SPRING - wordless and slow. One framing (two backs and a valley) returns through a whole life.
 // Notes on each shot are for the storyboard only; nothing is written on screen except the title at the end.
-import { THREE, V, PX, clamp, lerp, ss, rng, Voxels, wood, tex, plantGeo, plantMat, at, person, golem, item, torch, flowerPot, POSE, mix, Swarm } from '../engine/core.js';
+import { THREE, V, PX, clamp, lerp, ss, rng, Voxels, wood, tex, plantGeo, plantMat, at, person, golem, item, torch, flowerPot, POSE, Swarm } from '../engine/core.js';
 import { env, ENV } from '../engine/stage.js';
 import { Land, fbm, ridge, noise } from '../engine/world.js';
 const { sin, cos, PI, abs, floor, round, hypot, min, max } = Math, G = 16, YELLOW = '#e2a72c';

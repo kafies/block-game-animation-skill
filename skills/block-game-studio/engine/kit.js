@@ -2,7 +2,7 @@
 import { Voxels, THREE, V, clamp, lerp, ss, rng, person, golem, creeper, cat, chicken, item, POSE, Swarm } from './core.js';
 import { env, ENV } from './stage.js';
 import { Land, fbm, ridge, noise } from './world.js';
-import { FX } from './fight.js'; import { Spray } from './spray.js'; import { duel, swordsman, tumble, DRAW, DRAWS } from './duel.js'; import { CAST } from '../stories/cast.js';
+import { FX } from './fight.js'; import { Spray } from './spray.js'; import { duel, swordsman, tumble, DRAW } from './duel.js'; import { CAST } from '../stories/cast.js';
 const { sin, cos, PI, abs, floor, round, hypot, max, min, atan2 } = Math, num = v => typeof v === 'number';
 Object.assign(ENV, {
   knight: { ...ENV.night, top: '#0a1440', hor: '#3a5590', fog: .003, sun: '#b4c8ff', si: 2, dir: [.5, .62, .55], sky: '#7f97dc', gnd: '#2c3448', hi: 1.55, stars: 1, cloud: .2 },
