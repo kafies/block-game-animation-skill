@@ -122,6 +122,18 @@ The example is `stories/wall-walk.js`: three enemies on a castle wall, one after
 - A forward roll through the air over the last enemy's head; land with the back to him and stab backwards without looking.
 - Walk on without turning round; he only falls when the hero is already a few steps away.
 
+## A blow into the ground
+The example is `stories/ground-slam.js`, the pieces are in `engine/slam.js` (`spike`, `rise`, `bigCrack`, and `CRACKS` for the texture list).
+- **The charge.** Both hands, blade straight up over the head, flat side to the camera (`broad: 1`), held while the blade glows. Sparks stay thin enough to see the blade. Then one smash of about .1 s, from the shoulders down into a kneel.
+- **It has to reach the ground.** The collision step pushes a sword off its owner's own knees and head and can hold it up in the air. `solid: { free, off }` lets it follow its keys during the smash; check those moments with `touch`. The blade slants into the floor with only its point sunk. Straight down, it vanishes.
+- **The floor.** One big crack from a single block breaking picture, plus bits of the same block that hop up low. Not many small cracks, no glowing lines, no floating slabs. Stop at the seventh of the ten steps: the last ones are so full that they look like a patch.
+- **The hit itself** needs a small burst where the blade goes in, or the crack seems to start by itself: a ring of floor bits popping up round it, low enough to leave the face free. `bigCrack` does it at `from`.
+- **Spikes stand in the ground.** They taper to a point, go four blocks down and lean only a little. A thick block tilted on its corner looks as if it floats. Smoke in front cuts them into odd shapes, so it rises beside them.
+- **Nothing may look placed for the hero.** A flat pillar right under the feet looks like a platform. Scatter the row, give every spike its own lean, and let the hero catch the broken edge of a crooked one with one foot, give in for .07 s, and kick off.
+- **From the knee into a jump.** Both feet stay on one spot in the world until they leave the ground, in one push. An extra crouch with other feet in between makes the back leg jolt. Compare the places of the feet as numbers, not only by eye.
+- **An action has a cost.** Somebody who was frantic a moment ago blocks only at the last instant and is thrown onto a knee. The enemy uses that time for the long charge, so the fight keeps its length.
+- An enemy who teleports is gone for the hero too: quick looks left, right, behind, then up. The eyes do not follow somebody they cannot see (the engine does this for everybody in `blink`).
+
 ## Contact
 - `solid: {}` in a `Bout` keeps blades out of bodies, blades, arms and the floor. `touch` lists what is left, with depth and time. What no engine solves is a pose: pull the blade in where a person would.
 - `keep` on a hit holds blade on blade for that long. An X between the faces, seen from the side, reads best. `lean: 1 | -1` picks the side it leans to.

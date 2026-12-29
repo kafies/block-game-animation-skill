@@ -1,6 +1,6 @@
 // Our own textures, drawn from scratch, for people without Minecraft. Every picture is made of rules and a seed: nothing is copied from the game.
 // Names and sizes match what the engine asks for, so every story runs with either set. paint('block/stone') -> { width, height, data }
-const { abs, sin, cos, floor, min, max, hypot, round } = Math;
+const { abs, sin, cos, floor, min, max, hypot, round, sign } = Math;
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), clamp = v => max(0, min(255, round(v)));
@@ -63,6 +63,8 @@ const BLOCK = {
   campfire_log_lit: p => { bark(p, '#4d3823'); for (let i = 0; i < 26; i++) p.set(floor(p.r() * 16), floor(p.r() * 16), p.r() < .5 ? '#ff8a24' : '#ffd05a'); return p; },
 };
 const crack = (p, c, n = 5) => { for (let i = 0; i < n; i++) { let x = p.r() * p.width, y = p.r() * p.height; for (let k = 0; k < p.width * .5; k++) { p.set(floor(x), floor(y), c); p.r() < .5 ? x += p.r() < .5 ? -1 : 1 : y += 1; } } return p; };
+/** The ten steps of a breaking block: every step is the one before with longer branches. Always drawn with the same numbers, whatever the name. */
+const breaking = (p, stage) => { const r = rng(4127), arms = [[1, .25], [-1, .4], [.35, 1], [-.3, -1], [1, -.8], [-.9, .95]]; for (const [i, [dx, dy]] of arms.entries()) { let x = 8 - (dx < 0), y = 8 - (dy < 0); const n = (stage + 1) * 1.15 - i * .7; for (let k = 0; k < 12; k++) { const side = r() < abs(dx) / (abs(dx) + abs(dy)), fork = r() < .3, f = r() < .5 ? -1 : 1; if (k < n) { p.set(x, y, '#5a5a5a'); if (fork && k > 1 && k < n - 2) p.set(x + (side ? 0 : f), y + (side ? f : 0), '#6c6c6c'); } side ? x += sign(dx) : y += sign(dy); } } return p; };
 /** Moving pictures: frames below each other. */
 const strip = (name, n, fn) => { const p = new Pic(name, 16, 16 * n); for (let f = 0; f < n; f++) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.set(x, f * 16 + y, fn(x, y, f / n * 2 * Math.PI, p.r)); return p; };
 const flame = (x, y, a, r) => { const h = 8.5 + 3.2 * sin(x * .9 + a) + 2.4 * sin(x * 2.1 - a * 2) + r() * 1.5, d = 16 - y; return d > h ? null : d > h * .72 ? '#e8541a' : d > h * .38 ? '#ff9a2a' : '#ffe07a'; };
@@ -137,6 +139,7 @@ export function paint(name) {
     if (w && /_log$|_wood$/.test(n)) return bark(P(), WOOD[w][1]); if (/leaves$/.test(n)) return leaves(P(), n === 'cherry_leaves' ? '#f2b4d0' : '#a8a8a8', n === 'spruce_leaves' ? .1 : .2);
     if (m = n.match(/^(.*)_(wool|concrete|terracotta|carpet)$/)) { const p = P(), c = DYE[m[1]] || '#888888'; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.set(x, y, c, m[2] === 'concrete' ? 1 : .92 + ((x + y * 2) % 4) * .03 + p.r() * .07); return p; }
   }
+  if (/^destroy_stage_\d$/.test(n)) return breaking(P(), +n.at(-1));
   if (dir === 'item') { if (ITEM[n]) return ITEM[n](P()); const m = n.match(/^(\w+?)_(sword|axe|pickaxe)$/); if (m) return { sword, axe, pickaxe: pick }[m[2]](P(), METAL[m[1]] || METAL.iron); if (n.startsWith('music_disc')) { const p = P(); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = hypot(x - 7.5, (y - 7.5) * 1.25); if (d < 7) p.set(x, y, d < 1 ? '#15151a' : d < 2.8 ? '#e0a83c' : floor(d) % 2 ? '#2a2a32' : '#1c1c22'); } return p; } }
   if (dir === 'entity') {
     let m = n.match(/^player\/(wide|slim)\/(\w+)$/); if (m) return human(name, PEOPLE[m[2]] || PEOPLE.steve);
