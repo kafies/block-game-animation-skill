@@ -2,9 +2,9 @@
 
 # Block Game Animation Skill
 
-**Tell your coding agent a story. Get a cinematic block-world film.**
+**A Claude Code skill for Minecraft-style animation. Tell it your idea, get a cinematic short film.**
 
-<img src="docs/media/banner.gif" alt="Four films side by side: a duel at sunrise, a fight on a burning bridge, a golem waiting through the seasons, and a creeper at the door" width="816">
+<img src="docs/media/banner.gif" alt="Four films side by side: one fighter against three on a castle wall, a fight on a burning bridge, a golem waiting through the seasons, and a creeper at the door" width="816">
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-2ea44f)](LICENSE)
 ![Agent skill](https://img.shields.io/badge/agent-skill-8a63d2)
@@ -55,49 +55,67 @@ node make.mjs setup --textures generated --hero alex
 node make.mjs clip first-light 1-8
 ```
 
-The last line makes the 23 second starter film in `out/first-light/clip.mp4`. For a lite one: `node go.mjs film moon-chicken`.
+The last line draws all 8 shots of First Light, our 23 second starter film, and saves them as `out/first-light/clip.mp4`. For a lite film: `node go.mjs film moon-chicken`.
 
 </details>
 
 **Needs:** Node 20 or newer, Chrome or Edge, and a graphics card. Made and tested on Windows 11; macOS and Linux paths are included but untested.
 
-### Disk space
+<a id="disk-space"></a>
 
-| What | Size |
+### Storage: space on your drive
+
+| What | Storage it takes |
 |---|---|
-| The skill itself | under 1 MB (the whole repository with its pictures and clips: about 160 MB) |
+| The skill itself | about 1 MB (the whole repository with its pictures and clips: about 230 MB) |
 | After `npm install` | about 145 MB more |
 | A finished film, 1080x1920 at 60 fps | about 30 to 60 MB a minute |
-| Blender finish (experimental) | **200 to 350 MB for every shot**, plus about 0.7 GB of pictures for every minute of film |
+| Blender finish (experimental) | **200 to 350 MB for every shot**, plus about 0.9 GB of pictures for every minute of film |
 
-Only Blender needs a lot: about 2 GB for the 8 shots of First Light, and about 16 GB for a film of nearly 3 minutes with 40 shots. These files stay in `out/<story>/cycles/` so a stopped render can go on. When your film is finished you can delete that folder.
+Only Blender needs a lot of storage: about 2 GB for the 8 shots of First Light, and about 16 GB for a film of nearly 3 minutes with 40 shots. These files stay in `out/<story>/cycles/` so a stopped render can go on. When your film is finished you can delete that folder.
 
-### Memory
+<a id="memory"></a>
 
-Measured on a laptop with 32 GB and an RTX 4060:
+### RAM and graphics card: used only while it runs
 
-| What runs | Memory it uses |
-|---|---|
-| Checking a story | about 3.5 GB in 3 hidden browsers, also for a long fight film |
-| Rendering a film | about 3 GB for each hidden browser, up to 3 at once: 8.5 GB at most |
-| Blender finish (experimental) | 4 to 7 GB for our largest film, and 2 to 3 GB on the graphics card |
-| Blender file (experimental) | making it: up to 4.5 GB. Rendering a three-minute film from it: about 8 GB, and 2.5 GB on the graphics card |
+Measured on a laptop with 32 GB of RAM and an RTX 4060 graphics card, which has 8 GB of its own memory:
 
-The skill looks at your free memory when it starts and runs fewer things at once if there is little, which takes longer. `--jobs 1` makes a render use a single browser. A computer with 16 GB is a good start; 8 GB is untested. Close games and other heavy programs while a film renders.
+| What runs | RAM | Graphics card memory |
+|---|---|---|
+| Checking a story | 3 to 4 GB in 3 hidden browsers, also for a long fight film | about 0.7 GB. Without a card it is far too slow: a check of one minute was not done after 20 |
+| Rendering a film | 2 to 3 GB for each hidden browser, up to 3 at once: 6.5 to 8.5 GB in all | about 1 GB for each hidden browser |
+| Blender finish (experimental) | about 3 GB for First Light, 4 to 7 GB for our largest film | 2 to 3 GB |
+| Blender file (experimental) | making it: up to 4.5 GB. Rendering a three-minute film from it: about 8 GB | 2.5 GB while rendering |
+
+The skill looks at your free RAM when it starts and runs fewer things at once if there is little, which takes longer. `--jobs 1` makes a render use a single browser. A computer with 16 GB of RAM is a good start; 8 GB of RAM is untested. Close games and other heavy programs while a film renders.
 
 ## What you can make
 
-Click a film to open its clip. The clips are silent; films you render have sound.
+**Words used here:** a **story** is the plan, a text file that says who does what and when. A **shot** is one camera view, up to the next cut. A **clip** is a short video of a few shots, made for checking. A **film** is the whole finished video.
+
+Click a picture to watch. These videos are silent, and the longer films are shown in part. Films you render have sound.
 
 | [First Light](skills/block-game-studio/stories/first-light.js) | [The Last Bridge](skills/block-game-studio/stories/herobrine.js) | [A Poppy Every Spring](skills/block-game-studio/stories/a-poppy-every-spring.js) | [The Creeper Who Knocked](skills/block-game-studio/stories/the-creeper-who-knocked.js) |
 |:---:|:---:|:---:|:---:|
 | <a href="docs/media/first-light.mp4"><img src="docs/media/first-light.gif" alt="A traveller duels a skeleton knight on a hill at sunrise" width="200"></a> | <a href="docs/media/last-bridge.mp4"><img src="docs/media/last-bridge.gif" alt="Two fighters trade blows on a burning bridge in the rain" width="200"></a> | <a href="docs/media/poppy.mp4"><img src="docs/media/poppy.gif" alt="An iron golem sits beside a grave while the seasons pass" width="200"></a> | <a href="docs/media/creeper.mp4"><img src="docs/media/creeper.gif" alt="A creeper brings a flower to a frightened girl's door" width="200"></a> |
-| The starter story, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a twist, 2:14 |
+| The starter film, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a twist, 2:14 |
 | Easiest one to start from | Rain, fire, collapse | Seasons, wide valleys | House, props, quick cuts |
 
-All four are made in full mode and are in this repository as plain story files, ready to change. [Three lite films](#lite-mode) are further down.
+All four films were made in full mode. Their stories are in this repository as plain text files, ready to change. [Three lite films](#lite-mode) are further down.
 
-### New: explosions that blow buildings apart
+### New: one against many, and a blow that breaks the ground
+
+| [Three on the Wall](skills/block-game-studio/stories/wall-walk.js) | [The Ground Slam](skills/block-game-studio/stories/ground-slam.js) |
+|:---:|:---:|
+| <a href="docs/media/wall-walk.mp4"><img src="docs/media/wall-walk.gif" alt="A fighter meets three armoured skeletons one after another on a castle wall and ends in a battle stance" width="240"></a> | <a href="docs/media/ground-slam.mp4"><img src="docs/media/ground-slam.gif" alt="An armoured enemy drives a sword into the ground, obsidian spikes shoot up, and the fighter leaps off one of them and strikes" width="240"></a> |
+| Three enemies, one long movement, 10 s | Charge, crack, spikes, answer, 4 s |
+
+- **Several enemies** come one after another. Every answer carries the fighter on to the next one, with real contact, planted feet and few cuts.
+- **A blow into the ground** opens one big crack and drives up crooked spikes of obsidian and crying obsidian.
+
+Full mode only. Both are small examples you can change.
+
+### Explosions that blow buildings apart
 
 <a href="docs/media/house-falls.mp4"><img src="docs/media/house-falls.gif" alt="A creeper walks up to a wooden house and blows its front away, then two charges bring down a stone tower that leaves a jagged ruin" width="480"></a>
 
@@ -108,16 +126,16 @@ Ask for TNT or a creeper next to a building. Blocks fly, the ground gets a crate
 - **The pieces** are solid. They hit each other, pile up and stay there. Every heavy blow throws up dust, and broken wood can go on burning.
 - **Without a blast** it works too: say which wall gives way.
 
-Full mode only. People and mobs are not thrown by the blast yet, and small splinters are only for show. A big building takes some seconds to work out before the first picture. The clip comes from a small example you can change: [house-falls.js](skills/block-game-studio/stories/house-falls.js).
+Full mode only. People and mobs are not thrown by the blast yet, and small splinters are only for show. A big building takes some seconds to work out before the first picture. This video comes from a small example story you can change: [house-falls.js](skills/block-game-studio/stories/house-falls.js).
 
 > [!WARNING]
-> **Explosions on a computer with 8 GB of memory are untested.** Close other programs, start with a small house and use `--jobs 1`. 16 GB should be enough: our example took 1.3 GB for a clip and 2.5 GB for the checks. Finishing in Blender needs much more, about 7 GB for our largest film, so leave it out on 8 GB.
+> **Explosions on a computer with 8 GB of RAM are untested.** Close other programs, start with a small house and use `--jobs 1`. 16 GB of RAM should be enough: our example took 2.5 GB of RAM for a clip and 2.7 GB for the checks. Finishing in Blender needs much more, about 7 GB of RAM for our largest film, so leave it out on 8 GB.
 
 ### A hole in the wall, and sunlight behind it
 
 <a href="docs/media/way-out.mp4"><img src="docs/media/way-out.gif" alt="A traveller lights TNT in a dark stone room, takes cover, and sunlight falls in through the hole" width="240"></a>
 
-One block of TNT opens a hole and the rest of the wall stays up. Light then falls in as a beam with dust in it, and only where the hole lets it through. The clip is a small example you can change: [way-out.js](skills/block-game-studio/stories/way-out.js). Full mode only.
+One block of TNT opens a hole and the rest of the wall stays up. Light then falls in as a beam with dust in it, and only where the hole lets it through. This video comes from a small example story you can change: [way-out.js](skills/block-game-studio/stories/way-out.js). Full mode only.
 
 <img src="docs/media/sunbeam.jpg" alt="A traveller steps into a beam of sunlight with a hand up against it, drawn by the normal renderer and by Blender" width="480">
 
@@ -133,7 +151,7 @@ Ask for a bridge collapse and say where it breaks. The road cracks, bends down, 
 - **Over land** every stone is solid and has weight. The stones hit each other, slide, pile up and stay there. They hardly bounce: they dig holes in the ground and throw up earth.
 - Fires on the bridge fall with it, and dust and embers trail behind.
 
-A small physics engine works out the fall once, before the first picture is drawn, so the film comes out the same every time. The clip is a small example you can change: [bridge-falls.js](skills/block-game-studio/stories/bridge-falls.js). Full mode only.
+A small physics engine works out the fall once, before the first picture is drawn, so the film comes out the same every time. This video comes from a small example story you can change: [bridge-falls.js](skills/block-game-studio/stories/bridge-falls.js). Full mode only.
 
 ## Four questions, then action
 
@@ -230,7 +248,7 @@ Each film was made twice from the same written brief, by two fresh agents that d
 
 - Counted is everything the agent read for the first time plus everything it wrote, from the first message to the first finished video. Changes you ask for afterwards come on top.
 - Agents also read their earlier conversation again at every step, from a cache and at a lower price. The table leaves this out. If you count it too, lite mode saved 39 to 64%.
-- The two modes were tested separately, before lite mode was part of this skill. Here a lite film also needs the main guide to be read first, which adds about 4,000 tokens to the numbers above.
+- The two modes were tested separately, before lite mode was part of this skill. Here a lite film also needs the main guide to be read first, which adds about 5,000 tokens to the numbers above.
 - It is one try per film and mode. Take it as a rough size, not a promise.
 - Rendering and running the checks happen on your computer and cost no tokens. Only pictures and results the agent looks at do.
 
@@ -364,7 +382,7 @@ A shot gets the time and returns a camera. Everything else is in [`first-light.j
 
 *The same frames. Left of each pair: the normal renderer. Right: Blender.*
 
-Every clip on this page uses the normal renderer, and you never need Blender. If you have it, the skill can hand it the same animation for ray-traced light, softer shadows and reflections:
+Every video on this page uses the normal renderer, and you never need Blender. If you have it, the skill can hand it the same animation for ray-traced light, softer shadows and reflections:
 
 ```
 node make.mjs blender first-light 2 --frames 90    # one test picture
@@ -395,8 +413,8 @@ You get `out/<story>/blender-file/film.blend`. It has two scenes:
 
 Change a shot in *World*, render its frames, then render *Film*. If you rendered the film in Blender before, those pictures are already inside, so only the shots you changed need rendering.
 
-- **It is quick to make**: about a minute for three shots, and a few minutes for a whole film. Nothing is ray-traced until you press render.
-- **It is small**: things that stay the same are stored once. Three shots of First Light became a 43 MB file, and a film of nearly three minutes with 100 characters 144 MB. The faces, words and sound lie next to it, so keep the folder together.
+- **It is quick to make**: about half a minute for two shots, and a few minutes for a whole film. Nothing is ray-traced until you press render.
+- **It is small**: things that stay the same are stored once. Two shots of First Light became a 43 MB file, and a film of nearly three minutes with 100 characters 144 MB. The faces, words and sound lie next to it, so keep the folder together.
 - **Tokens: about 1,000 to 2,000, an estimate from the text involved.** Your computer does the work; the agent only runs one command.
 - **Characters have real bones.** Click a skeleton, press Ctrl+Tab for Pose Mode, turn a bone and press I to set a key. Knees close by themselves, and a sword follows the hand that holds it.
 - **Your keys lie on top of the film.** The original movement is a locked track called *Film movement*. Delete your keys and it is back.
@@ -412,16 +430,16 @@ Change a shot in *World*, render its frames, then render *Film*. If you rendered
 **Good to know**
 
 - Works with **Blender 4.2 to 4.5 LTS**. Blender 5 is not supported yet.
-- **It is much slower**: about 8 seconds a frame on a laptop with an RTX 4060, so roughly 8 minutes for one second of film at 60 fps and 3 hours for the whole starter film. Pick your best shots, or let it run overnight; it carries on where it stopped.
+- **It is much slower**: about 3 seconds a frame on a laptop with an RTX 4060, so roughly 3 minutes for one second of film at 60 fps and a bit over an hour for the whole starter film. Scenes with a lot of dust and light take 6 to 8 seconds a frame. Pick your best shots, or let it run overnight; it carries on where it stopped.
 - **Not drawn in Blender**: water splashes, glowing rings, the moon and light shafts.
-- **It fills your disk**: 200 to 350 MB a shot. See [disk space](#disk-space), and delete `out/<story>/cycles/` when you are done.
+- **It fills your drive**: 200 to 350 MB of storage a shot. See [storage](#disk-space), and delete `out/<story>/cycles/` when you are done.
 - Tested on Windows with an NVIDIA card, and without a graphics card (on the processor, which is slower). AMD, Intel and Apple cards should be found too, but are untested.
 
 ## FAQ
 
 **Can I start in lite mode and switch to full?** Yes. You keep the title, the story and the storyboard as a guide. The story file itself is written again, and that part costs as many tokens as in full mode.
 
-**How long does a render take?** On a laptop with an RTX 4060, the 23 second starter clip took 48 seconds at 540x960 and 30 fps. Full size at 60 fps takes several times longer.
+**How long does a render take?** On a laptop with an RTX 4060, the 23 second starter film took 48 seconds at 540x960 and 30 fps. Full size at 60 fps takes several times longer.
 
 **Does it send my files anywhere?** The renderer runs on your computer. Your agent works as it always does.
 
