@@ -6,7 +6,7 @@ These need [full mode](options.md#4-full-or-lite). Each one comes from a small e
 
 ## One against many, and a blow that breaks the ground
 
-| [Three on the Wall](../skills/block-game-studio/stories/wall-walk.js) | [The Ground Slam](../skills/block-game-studio/stories/ground-slam.js) |
+| [Three on the Wall](../skills/block-game-animation-skill/stories/wall-walk.js) | [The Ground Slam](../skills/block-game-animation-skill/stories/ground-slam.js) |
 |:---:|:---:|
 | <a href="media/wall-walk.mp4"><img src="media/wall-walk.gif" alt="A fighter meets three armoured skeletons one after another on a castle wall and ends in a battle stance" width="240"></a> | <a href="media/ground-slam.mp4"><img src="media/ground-slam.gif" alt="An armoured enemy drives a sword into the ground, obsidian spikes shoot up, and the fighter leaps off one of them and strikes" width="240"></a> |
 | Three enemies, one long movement, 10 s | Charge, crack, spikes, answer, 4 s |
@@ -27,7 +27,7 @@ Ask for TNT or a creeper next to a building. Blocks fly, the ground gets a crate
 - **The pieces** are solid. They hit each other, pile up and stay there. Every heavy blow throws up dust, and broken wood can go on burning.
 - **Without a blast** it works too: say which wall gives way.
 
-Full mode only. People and mobs are not thrown by the blast yet, and small splinters are only for show. A big building takes some seconds to work out before the first picture. This video comes from a small example story you can change: [house-falls.js](../skills/block-game-studio/stories/house-falls.js).
+Full mode only. People and mobs are not thrown by the blast yet, and small splinters are only for show. A big building takes some seconds to work out before the first picture. This video comes from a small example story you can change: [house-falls.js](../skills/block-game-animation-skill/stories/house-falls.js).
 
 > [!WARNING]
 > **Explosions on a computer with 8 GB of RAM are untested.** Close other programs, start with a small house and use `--jobs 1`. 16 GB of RAM should be enough: our example took 2.5 GB of RAM for a clip and 2.7 GB for the checks. Finishing in Blender needs much more, about 7 GB of RAM for our largest film, so leave it out on 8 GB.
@@ -36,7 +36,7 @@ Full mode only. People and mobs are not thrown by the blast yet, and small splin
 
 <a href="media/way-out.mp4"><img src="media/way-out.gif" alt="A traveller lights TNT in a dark stone room, takes cover, and sunlight falls in through the hole" width="240"></a>
 
-One block of TNT opens a hole and the rest of the wall stays up. Light then falls in as a beam with dust in it, and only where the hole lets it through. This video comes from a small example story you can change: [way-out.js](../skills/block-game-studio/stories/way-out.js). Full mode only.
+One block of TNT opens a hole and the rest of the wall stays up. Light then falls in as a beam with dust in it, and only where the hole lets it through. This video comes from a small example story you can change: [way-out.js](../skills/block-game-animation-skill/stories/way-out.js). Full mode only.
 
 <img src="media/sunbeam.jpg" alt="A traveller steps into a beam of sunlight with a hand up against it, drawn by the normal renderer and by Blender" width="480">
 
@@ -52,4 +52,4 @@ Ask for a bridge collapse and say where it breaks. The road cracks, bends down, 
 - **Over land** every stone is solid and has weight. The stones hit each other, slide, pile up and stay there. They hardly bounce: they dig holes in the ground and throw up earth.
 - Fires on the bridge fall with it, and dust and embers trail behind.
 
-A small physics engine works out the fall once, before the first picture is drawn, so the film comes out the same every time. This video comes from a small example story you can change: [bridge-falls.js](../skills/block-game-studio/stories/bridge-falls.js). Full mode only.
+A small physics engine works out the fall once, before the first picture is drawn, so the film comes out the same every time. This video comes from a small example story you can change: [bridge-falls.js](../skills/block-game-animation-skill/stories/bridge-falls.js). Full mode only.

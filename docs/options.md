@@ -12,8 +12,8 @@ The skill asks four things before it starts. It remembers the first three, so yo
 
 | | Without Minecraft | With Minecraft Java 1.8 or newer |
 |---|---|---|
-| Textures | drawn by [`paint.mjs`](../skills/block-game-studio/textures/paint.mjs) | your own game's |
-| Sounds and music | made by [`synth.mjs`](../skills/block-game-studio/audio/synth.mjs) | your own game's |
+| Textures | drawn by [`paint.mjs`](../skills/block-game-animation-skill/textures/paint.mjs) | your own game's |
+| Sounds and music | made by [`synth.mjs`](../skills/block-game-animation-skill/audio/synth.mjs) | your own game's |
 | Free to publish | yes, nothing in it belongs to anybody else | see [the FAQ](../README.md#can-i-publish-my-films) |
 
 <details>

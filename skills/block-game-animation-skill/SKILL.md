@@ -1,9 +1,9 @@
 ---
-name: block-game-studio
+name: block-game-animation-skill
 description: Makes cinematic vertical short films (MP4) in a Minecraft-like block world, entirely from code, with characters that act, sword fights, landscapes, sound and music. Works with the user's own Minecraft textures and skin, or with a generated set when they have neither. Use when somebody wants a Minecraft-style story, short, trailer, animation or fight scene, or wants to change one made here. Has a lite mode for making a film with far fewer tokens.
 ---
 
-# Block game studio
+# Block Game Animation Skill
 
 One story file in, one 1080x1920 60 fps MP4 out. three.js draws every frame in headless Chrome, the sound is mixed in Node, ffmpeg encodes. No AI video model and no game recording.
 
@@ -18,7 +18,7 @@ One story file in, one 1080x1920 60 fps MP4 out. three.js draws every frame in h
 
 Do this once per project, before talking about the story.
 
-**Make a working copy.** Skill folders are replaced by updates, so copy this folder (without `node_modules`, `out`) to `./block-game-studio` in the user's project and work there from now on. Then:
+**Make a working copy.** Skill folders are replaced by updates, so copy this folder (without `node_modules`, `out`) to `./block-game-animation-skill` in the user's project and work there from now on. Then:
 
 ```
 npm install

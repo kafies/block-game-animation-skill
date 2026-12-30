@@ -8,7 +8,7 @@ It does not save render time: your computer draws the film the same way. What yo
 
 Say "use lite mode" when you ask for a film. These three were made that way:
 
-| [The Chicken Who Wanted the Moon](../skills/block-game-studio/stories/moon-chicken.js) | [The Cat Who Waited](../skills/block-game-studio/stories/the-cat-who-waited.js) | [The Knight on the Hill](../skills/block-game-studio/stories/the-knight-on-the-hill.js) |
+| [The Chicken Who Wanted the Moon](../skills/block-game-animation-skill/stories/moon-chicken.js) | [The Cat Who Waited](../skills/block-game-animation-skill/stories/the-cat-who-waited.js) | [The Knight on the Hill](../skills/block-game-animation-skill/stories/the-knight-on-the-hill.js) |
 |:---:|:---:|:---:|
 | <a href="media/lite-chicken.mp4"><img src="media/lite-chicken.gif" alt="A small hen looks up at a big moon and finds it again in a lake" width="200"></a> | <a href="media/lite-cat.mp4"><img src="media/lite-cat.gif" alt="A cat waits under a tree through the seasons until its girl comes back" width="200"></a> | <a href="media/lite-knight.mp4"><img src="media/lite-knight.gif" alt="A girl fights a dark knight beside a lantern at night" width="200"></a> |
 | Quiet and funny, 29 s | Four seasons, 45 s | With a sword fight, 51 s |
@@ -42,8 +42,8 @@ Each film was made twice from the same written brief, by two fresh agents that d
 
 ## Why it is cheaper
 
-- **One short guide.** [`LITE.md`](../skills/block-game-studio/LITE.md) is 8 KB and enough for a normal story.
-- **A story is a list.** Ground, walking, footsteps, camera moves, light and music are done by the [kit](../skills/block-game-studio/engine/kit.js). A story says only who does what:
+- **One short guide.** [`LITE.md`](../skills/block-game-animation-skill/LITE.md) is 8 KB and enough for a normal story.
+- **A story is a list.** Ground, walking, footsteps, camera moves, light and music are done by the [kit](../skills/block-game-animation-skill/engine/kit.js). A story says only who does what:
 
 ```js
 { id: 'comes', d: 4, note: 'It brings a rose.',

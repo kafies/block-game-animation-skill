@@ -1,8 +1,9 @@
 {
-  "name": "block-game-studio-skills",
+  "name": "block-game-animation-skill",
   "owner": { "name": "kafies" },
   "metadata": { "description": "Make cinematic block-game films from a sentence, with or without Minecraft installed." },
+  "renames": { "block-game-studio": "block-game-animation-skill" },
   "plugins": [
-    { "name": "block-game-studio", "source": "./", "description": "Cinematic vertical films in a block world, drawn entirely by code: story, storyboard, fights, sound and render." }
+    { "name": "block-game-animation-skill", "source": "./", "description": "Cinematic vertical films in a block world, drawn entirely by code: story, storyboard, fights, sound and render." }
   ]
 }

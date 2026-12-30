@@ -18,7 +18,7 @@ story file ──► three.js scene ──► headless Chrome ──► ffmpeg �
 
 ## Commands
 
-You never have to type these: your agent runs them for you. By hand, run them in the skill folder (`skills/block-game-studio`). `first-light` is the name of the story; put your own story's name there.
+You never have to type these: your agent runs them for you. By hand, run them in the skill folder (`skills/block-game-animation-skill`). `first-light` is the name of the story; put your own story's name there.
 
 | Command | What it does |
 |---|---|
@@ -59,4 +59,4 @@ shot('face', 3, 'Almost home.', steps(5), (t, u, W, S) => {
 });
 ```
 
-A shot gets the time and returns a camera. Everything else is in [`first-light.js`](../skills/block-game-studio/stories/first-light.js), which has comments throughout, and in the [craft notes](../skills/block-game-studio/docs/craft.md).
+A shot gets the time and returns a camera. Everything else is in [`first-light.js`](../skills/block-game-animation-skill/stories/first-light.js), which has comments throughout, and in the [craft notes](../skills/block-game-animation-skill/docs/craft.md).

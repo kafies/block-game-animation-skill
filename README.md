@@ -25,7 +25,7 @@ In [Claude Code](https://code.claude.com):
 
 ```
 /plugin marketplace add kafies/block-game-animation-skill
-/plugin install block-game-studio@block-game-studio-skills
+/plugin install block-game-animation-skill@block-game-animation-skill
 ```
 
 Then ask for a film:
@@ -47,7 +47,7 @@ Without an agent:
 
 ```
 git clone https://github.com/kafies/block-game-animation-skill
-cd block-game-animation-skill/skills/block-game-studio
+cd block-game-animation-skill/skills/block-game-animation-skill
 npm install
 node make.mjs setup --textures generated --hero alex
 node make.mjs clip first-light 1-8
@@ -63,7 +63,7 @@ The last line draws all 8 shots of First Light, our 23 second starter film, and 
 
 Click a picture to watch. These videos are silent, and the longer films are shown in part. Films you render have sound.
 
-| [First Light](skills/block-game-studio/stories/first-light.js) | [The Last Bridge](skills/block-game-studio/stories/herobrine.js) | [A Poppy Every Spring](skills/block-game-studio/stories/a-poppy-every-spring.js) | [The Creeper Who Knocked](skills/block-game-studio/stories/the-creeper-who-knocked.js) |
+| [First Light](skills/block-game-animation-skill/stories/first-light.js) | [The Last Bridge](skills/block-game-animation-skill/stories/herobrine.js) | [A Poppy Every Spring](skills/block-game-animation-skill/stories/a-poppy-every-spring.js) | [The Creeper Who Knocked](skills/block-game-animation-skill/stories/the-creeper-who-knocked.js) |
 |:---:|:---:|:---:|:---:|
 | <a href="docs/media/first-light.mp4"><img src="docs/media/first-light.gif" alt="A traveller duels a skeleton knight on a hill at sunrise" width="200"></a> | <a href="docs/media/last-bridge.mp4"><img src="docs/media/last-bridge.gif" alt="Two fighters trade blows on a burning bridge in the rain" width="200"></a> | <a href="docs/media/poppy.mp4"><img src="docs/media/poppy.gif" alt="An iron golem sits beside a grave while the seasons pass" width="200"></a> | <a href="docs/media/creeper.mp4"><img src="docs/media/creeper.gif" alt="A creeper brings a flower to a frightened girl's door" width="200"></a> |
 | The starter film, 23 s | Fight in a storm, 99 s | A whole life, 3 min | Comedy with a twist, 2:14 |
@@ -79,7 +79,7 @@ Click a picture to watch. These videos are silent, and the longer films are show
 |:---:|:---:|
 | <a href="docs/media/house-falls.mp4"><img src="docs/media/house-falls.gif" alt="A creeper walks up to a wooden house and blows its front away, then two charges bring down a stone tower that leaves a jagged ruin" width="320"></a> | <a href="docs/media/bridge-falls.mp4"><img src="docs/media/bridge-falls.gif" alt="A burning stone bridge breaks over the sea and sinks, then another crashes onto a meadow, digs holes and stays lying in a heap" width="320"></a> |
 
-The stories behind all of them are in [`stories`](skills/block-game-studio/stories) as plain text files, ready to change.
+The stories behind all of them are in [`stories`](skills/block-game-animation-skill/stories) as plain text files, ready to change.
 
 ## How it works
 
@@ -137,7 +137,7 @@ You never need Blender. If you have version 4.2 to 4.5, the skill can draw the s
 | [Storage, RAM and graphics card](docs/requirements.md) | measured numbers for every step |
 | [Under the hood, and all commands](docs/how-it-works.md) | how a film is drawn, every command, a shot in code |
 | [Blender](docs/blender.md) | the Blender finish and the Blender file |
-| [Craft notes](skills/block-game-studio/docs/craft.md) and [techniques](skills/block-game-studio/docs/techniques.md) | written for the agent, useful when you write stories by hand |
+| [Craft notes](skills/block-game-animation-skill/docs/craft.md) and [techniques](skills/block-game-animation-skill/docs/techniques.md) | written for the agent, useful when you write stories by hand |
 
 ## FAQ
 
