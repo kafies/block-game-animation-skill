@@ -108,7 +108,14 @@ You choose for each film. Not sure? Start with lite, and go full when a story de
 
 ## Blender (experimental)
 
-You never need Blender. If you have version 4.2 to 4.5, the skill can draw the same film with ray-traced light. It is slow, about 3 seconds a frame, and its pictures can still have faults, so the normal renderer is the recommended one. It can also save the whole film as one Blender file for you to change by hand. [Blender guide](docs/blender.md)
+> [!WARNING]
+> **Blender is experimental.** It is slow: a film of three minutes can take many hours. Its pictures can also still have faults, such as grain or missing details. The normal renderer is the recommended one.
+
+You never need Blender. If you have version 4.2 to 4.5, the skill can draw the same film with ray-traced light. It can also save the whole film as one Blender file for you to change by hand. [Blender guide](docs/blender.md)
+
+<img src="docs/media/sunbeam.jpg" alt="A traveller steps into a beam of sunlight that falls through a hole in the wall, drawn by the normal renderer on the left and by Blender on the right" width="480">
+
+*The hole in the wall, the same moment twice. Left: the normal renderer. Right: Blender.*
 
 ## Limits
 
@@ -116,16 +123,31 @@ You never need Blender. If you have version 4.2 to 4.5, the skill can draw the s
 
 - **Ready-made sword fights are not perfect.** A sword can still flick or swing oddly, brush a body or tremble for a moment. The check lists where. A fight that has to look great needs hands-on fixing, spot by spot, or full mode.
 - Fights are one against one, from nine moves: charge, strike, duck, push, throw, rise, and the endings helmet, beat and finish.
-- No storms, magic, explosions, collapses or big battles. Those need full mode.
+- No storms, magic, explosions, collapses, ground slams or fights against several enemies. Those need full mode.
+
+**Full mode**
+
+- Fights are designed by hand for your story. Expect a few rounds of corrections before a big fight looks right.
+- Explosions do not throw people and mobs yet, and small splinters are only for show.
+- A big building takes some seconds to work out before the first picture.
 
 **Both modes**
 
+- Made and tested on Windows 11 with an NVIDIA card and 32 GB of RAM. macOS and Linux are untested, and so is a computer with 8 GB of RAM.
+- Films are made to be vertical, 1080x1920. Other shapes are untested.
 - The agent cannot hear. Listen to the sound yourself once.
 - The checks find a lot, but not everything. Watch the short clip before the full render, if you have not turned it off.
 - Films are wordless: no speech and no lip-sync. Only the title is written on screen.
 - Four mobs are ready to use: chicken, cat, golem and creeper. Any other mob has to be built first, which costs extra tokens.
 - If you use your own Minecraft, it has to be the Java edition, 1.8 or newer. Bedrock does not work. Tested with 1.8.9, 1.9.4, 1.12.1, 1.13.2, 1.16.5, 1.19.2 and from 1.20.1 to 26.4.1.
 - Versions before 1.20 use only what they have: small extras that did not exist yet, like a cornflower, are left out, and the rest is swapped for the closest thing, like diamond for netherite armor. A few sounds stay silent. The agent is told what your version lacks and plans without it; newer things only go in if you ask for them.
+
+**Blender (experimental)**
+
+- Works with Blender 4.2 to 4.5 LTS. Blender 5 is not supported yet.
+- Slow, and it needs a lot of storage: 200 to 350 MB for every shot.
+- Water splashes, glowing rings, the moon and the shafts of a low sun are not drawn. Sunlight through a hole in a wall is.
+- The fast mode has slightly simpler light. Shots under a roof are always drawn the slow way.
 
 ## Guides
 
@@ -143,7 +165,11 @@ You never need Blender. If you have version 4.2 to 4.5, the skill can draw the s
 
 **Can I start in lite mode and switch to full?** Yes. You keep the title, the story and the storyboard as a guide. The story file itself is written again, and that part costs as many tokens as in full mode.
 
-**How long does a render take?** On a laptop with an RTX 4060, the 23 second starter film took 48 seconds at 540x960 and 30 fps. Full size at 60 fps takes several times longer.
+**How long does a render take?** On a laptop with an RTX 4060, the 23 second starter film took 48 seconds at 540x960 and 30 fps. A 10 second film at full size, 1080x1920 and 60 fps, took 40 seconds.
+
+**Do I need Blender?** No. It is an extra, still experimental, and much slower: about 3 seconds a frame, or about half that in its fast mode. A 10 second film takes about half an hour, or about 15 minutes in fast mode. [Blender guide](docs/blender.md)
+
+**Is 8 GB of RAM enough?** That is untested. Close other programs and use `--jobs 1`. For explosions start with a small house, and leave Blender out. 16 GB of RAM is a good start. [Measured numbers](docs/requirements.md)
 
 **Does it send my files anywhere?** The renderer runs on your computer. Your agent works as it always does.
 
